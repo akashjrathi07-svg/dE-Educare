@@ -6,6 +6,7 @@ export default async function Courses() {
   await requireStaff('courses');
   const [courses, exams, tests, nodes] = await Promise.all([
     sql`select c.*, e.code as exam, (select count(distinct user_id)::int from entitlements en where en.course_id = c.id and (en.ends_at is null or en.ends_at > now())) as students,
+          (select count(*)::int from orders o where o.course_id = c.id and o.status = 'paid') as paid,
           coalesce((select array_agg(ct.test_id) from course_tests ct where ct.course_id = c.id), '{}') as test_ids,
           coalesce((select array_agg(n.name order by n.sort) from catalog_nodes n where n.course_id = c.id), '{}') as folders
         from courses c left join exams e on e.id = c.exam_id order by c.sort, c.created_at`,
@@ -22,7 +23,7 @@ export default async function Courses() {
       exams={exams.map(e => ({ id: e.id, name: e.name }))}
       courses={courses.map(c => ({
         id: c.id, slug: c.slug, name: c.name, examId: c.exam_id, exam: c.exam ?? 'All', price: c.price_paise / 100, mrp: c.mrp_paise / 100, validity: c.validity,
-        includes: c.includes, guru: c.guru_quota, channels: c.channels, status: c.status, students: c.students, description: c.description ?? '', features: c.features, badge: c.badge ?? '',
+        includes: c.includes, guru: c.guru_quota, channels: c.channels, status: c.status, students: c.students, paid: c.paid, description: c.description ?? '', features: c.features, badge: c.badge ?? '',
         category: c.category ?? 'test_series', testIds: c.test_ids ?? [], folders: c.folders ?? [], nodeId: '',
       }))}
       nodes={nodes.map(n => ({ id: n.id, path: n.path, examId: n.exam_id }))}

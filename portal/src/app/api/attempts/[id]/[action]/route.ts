@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: Ctx) {
   }
   if (action === 'next-section') {
     if (Array.isArray(body.changes) && body.changes.length) await saveAnswers(id, u.id, body.changes);
-    return Response.json(await nextSection(id, u.id));
+    return Response.json(await nextSection(id, u.id, typeof body.section === 'number' ? body.section : undefined));
   }
   if (action === 'submit') {
     if (Array.isArray(body.changes) && body.changes.length) await saveAnswers(id, u.id, body.changes);

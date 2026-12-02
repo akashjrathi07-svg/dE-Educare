@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { syncTimer, canVisitSection, isCorrect, scoreAttempt, percentileFromCurve, percentileFromScores, isSectional } from './exam-logic';
+import { syncTimer, canVisitSection, closeSection, isCorrect, scoreAttempt, percentileFromCurve, percentileFromScores, isSectional } from './exam-logic';
 
 const CAT = { secTimer: true, lock: true, nav: 'Within the current section' };
 const t0 = Date.UTC(2026, 9, 7, 10, 0, 0);
@@ -42,6 +42,17 @@ describe('navigation', () => {
   });
   it('lets MBA-CET move freely', () => {
     expect(canVisitSection({ nav: 'Free across sections' }, false, [0, 1, 2, 3], 0, 3)).toBe(true);
+  });
+  it('keeps a submitted section closed in one-timer tests', () => {
+    expect(canVisitSection({ nav: 'Free across sections' }, false, [0, 1, 2, 3], 0, 1, [1])).toBe(false);
+    expect(canVisitSection({ nav: 'Free across sections' }, false, [0, 1, 2, 3], 0, 2, [1])).toBe(true);
+  });
+  it('closes sections one at a time and reports what is still open', () => {
+    expect(closeSection(4, [], 1)).toEqual([0, 2, 3]);
+    expect(closeSection(4, [0, 2, 3], 1)).toEqual([]);
+    expect(closeSection(4, [1], 1)).toBeNull();
+    expect(closeSection(4, [], 4)).toBeNull();
+    expect(closeSection(4, [], NaN)).toBeNull();
   });
 });
 

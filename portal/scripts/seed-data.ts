@@ -72,6 +72,7 @@ export const TREE: [string, string | null, string, string, string?, boolean?][] 
   ['omet', 'mba', 'OMETs', 'XAT, SNAP, NMAT, CMAT'],
   ['xat', 'omet', 'XAT', 'XLRI and XAT-accepting schools', 'XAT'],
   ['snap', 'omet', 'SNAP', 'Symbiosis institutes', 'SNAP'],
+  ['snap-daily', 'snap', 'SNAP Daily Free Test', 'New 20-question test every day', 'SNAP', true],
   ['nmat', 'omet', 'NMAT', 'NMIMS and partner schools', 'NMAT'],
   ['cmat', 'omet', 'CMAT', 'AICTE-approved institutes', 'CMAT'],
   ['upsc', null, 'UPSC', 'Civil Services Examination · launching soon', 'UPSC-PRE'],
