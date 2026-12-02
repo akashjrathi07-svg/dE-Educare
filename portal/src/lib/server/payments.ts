@@ -33,8 +33,8 @@ export async function quote(courseSlug: string, couponCode: string | null, userI
 /** Creates our order and, when Razorpay is configured, the matching Razorpay order. */
 export async function createOrder(userId: string, q: Quote) {
   const [o] = await sql`
-    insert into orders (user_id, course_id, amount_paise, discount_paise, coupon_id)
-    values (${userId}, ${q.course.id}, ${q.total}, ${q.discount}, ${q.coupon?.id ?? null}) returning id`;
+    insert into orders (user_id, course_id, course_name, amount_paise, discount_paise, coupon_id)
+    values (${userId}, ${q.course.id}, ${q.course.name}, ${q.total}, ${q.discount}, ${q.coupon?.id ?? null}) returning id`;
   if (q.total === 0) {
     await sql`update orders set gateway = 'free', gateway_order_id = ${'free_' + o.id} where id = ${o.id}`;
     await fulfil(o.id, 'free_' + o.id, 'coupon', 0, {});

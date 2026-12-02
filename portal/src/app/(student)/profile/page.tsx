@@ -24,7 +24,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       select count(*) filter (where t.type in ('full_mock','pyq'))::int as mocks, coalesce(max(a.percentile) filter (where t.type in ('full_mock','pyq')), 0)::float as best
       from attempts a join tests t on t.id = a.test_id where a.user_id = ${u.id} and a.status = 'submitted'`,
     sql`select count(*)::int as helpful from community_answers where user_id = ${u.id} and helpful`,
-    sql`select o.invoice_no, o.amount_paise, o.paid_at, c.name from orders o join courses c on c.id = o.course_id where o.user_id = ${u.id} and o.status = 'paid' order by o.paid_at desc`,
+    sql`select o.invoice_no, o.amount_paise, o.paid_at, coalesce(c.name, o.course_name) as name from orders o left join courses c on c.id = o.course_id where o.user_id = ${u.id} and o.status = 'paid' order by o.paid_at desc`,
     sql`select code, kind, value, valid_till, max_discount_paise, category from coupons where user_id = ${u.id} and active and used < coalesce(max_uses, 1) and (valid_till is null or valid_till >= current_date)`,
     wallet(u.id), coinHistory(u.id, 8),
   ]);

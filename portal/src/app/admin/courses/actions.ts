@@ -56,3 +56,28 @@ export async function saveCourse(c: CourseInput) {
   revalidatePath('/plans');
   return { ok: true, message: 'Course saved · changes go live on web and app' + (c.status === 'draft' ? ' once it is Live' : '') };
 }
+
+/**
+ * Deletes a course for good. Its tests stay; only the plan goes. Payment records stay (the order keeps the
+ * plan's name), but anyone who bought or was granted it loses access. Bought courses need the name typed.
+ */
+export async function deleteCourse(id: string, typedName: string) {
+  await staffOrThrow('courses');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, message: 'Course not found' };
+  const [c] = await sql`
+    select c.name,
+      (select count(*)::int from orders o where o.course_id = c.id and o.status = 'paid') as paid,
+      (select count(distinct e.user_id)::int from entitlements e where e.course_id = c.id and (e.ends_at is null or e.ends_at > now())) as students
+    from courses c where c.id = ${id}`;
+  if (!c) return { ok: false, message: 'Course not found' };
+  if ((c.paid || c.students) && typedName.trim() !== c.name) return { ok: false, message: 'Type the course name exactly to delete it' };
+  await sql.begin(async tx => {
+    await tx`update orders set course_name = coalesce(course_name, ${c.name}) where course_id = ${id}`;
+    await tx`delete from courses where id = ${id}`;
+  });
+  revalidatePath('/admin/tests');
+  revalidatePath('/tests');
+  revalidatePath('/admin/courses');
+  revalidatePath('/plans');
+  return { ok: true, message: `${c.name} deleted` + (c.students ? ` · ${c.students} student${c.students === 1 ? '' : 's'} no longer have access` : '') };
+}

@@ -1,7 +1,7 @@
 import 'server-only';
 import { sql, notInMocks } from './db';
 import {
-  syncTimer, isSectional, canVisitSection, marksFor, scoreAttempt, percentileFromCurve, percentileFromScores,
+  syncTimer, isSectional, canVisitSection, closeSection, marksFor, scoreAttempt, percentileFromCurve, percentileFromScores,
   REAL_PERCENTILE_MIN_ATTEMPTS, PEER_STATS_MIN_ATTEMPTS, normaliseAnswer, type Rules, type Marking, type QuestionKey,
 } from '../exam-logic';
 import { canTakeTest } from './access';
@@ -117,6 +117,7 @@ export async function attemptState(attemptId: string, userId: string) {
     order: a.section_order as number[],
     currentPos: t.currentPos,
     sectional: t.sectional,
+    closedSections: t.sectional ? [] : ((a.closed_sections ?? []) as number[]),
     secondsLeft: t.secondsLeft,
     serverNow: Date.now(),
     questions: b.questions.map(q => ({
@@ -146,7 +147,7 @@ export async function saveAnswers(attemptId: string, userId: string, changes: An
     const q = qMap.get(c.questionId);
     if (!q) continue;
     const si = b.sections.findIndex(s => s.id === q.test_section_id);
-    if (!canVisitSection(b.rules, live.sectional, a.section_order, Math.min(live.currentPos, a.section_order.length - 1), si)) continue;
+    if (!canVisitSection(b.rules, live.sectional, a.section_order, Math.min(live.currentPos, a.section_order.length - 1), si, a.closed_sections ?? [])) continue;
     const answer = c.answer === undefined ? undefined : normaliseAnswer(q.type, c.answer);
     const delta = Math.max(0, Math.min(MAX_DELTA_SEC, Math.round(c.timeDelta ?? 0)));
     await sql`
@@ -164,13 +165,26 @@ export async function saveAnswers(attemptId: string, userId: string, changes: An
   return { ok: true, accepted, secondsLeft: live.secondsLeft, currentPos: live.currentPos };
 }
 
-/** Sectional exams: submit the current section and open the next one. */
-export async function nextSection(attemptId: string, userId: string) {
+/**
+ * Submit a section before its time is up.
+ * Sectional timers: closes the current section and opens the next one.
+ * One common timer: closes `section` (the one the student is in); the clock keeps running and the
+ * student carries on in the sections still open. Closing the last open section submits the test.
+ */
+export async function nextSection(attemptId: string, userId: string, section?: number) {
   const a = await loadAttempt(attemptId, userId);
   if (!a || a.status !== 'in_progress') return { ok: false };
   const b = (await loadTest(a.test_id))!;
   const t = timerFor(a, b);
-  if (!t.sectional) return { ok: false };
+  if (!t.sectional) {
+    const closed = (a.closed_sections ?? []) as number[];
+    const open = closeSection(b.sections.length, closed, Number(section));
+    if (!open || b.sections.length < 2) return { ok: false };
+    if (!open.length) { await submitAttempt(attemptId, userId); return { ok: true, submitted: true }; }
+    await sql`update attempts set closed_sections = array_append(closed_sections, ${Number(section)}::int)
+              where id = ${attemptId} and status = 'in_progress' and not (${Number(section)}::int = any(closed_sections))`;
+    return { ok: true, submitted: false };
+  }
   const pos = t.currentPos + 1;
   if (pos >= a.section_order.length) { await submitAttempt(attemptId, userId); return { ok: true, submitted: true }; }
   await sql`update attempts set current_section = ${pos}, section_started_at = now() where id = ${attemptId} and current_section = ${a.current_section}`;
@@ -296,7 +310,7 @@ export async function ensureDailyTest(examCode: string): Promise<string | null> 
     return latest?.id ?? null;
   }
   const label = new Date(day + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const node = examCode === 'CAT' ? 'cat-daily' : examCode === 'MBA-CET' ? 'cet-daily' : examCode.toLowerCase();
+  const node = examCode === 'CAT' ? 'cat-daily' : examCode === 'MBA-CET' ? 'cet-daily' : examCode === 'SNAP' ? 'snap-daily' : examCode.toLowerCase();
   return sql.begin(async tx => {
     const [t] = await tx`
       insert into tests (slug, name, type, exam_id, node_id, duration_min, is_free, status, sort, blueprint)

@@ -51,10 +51,21 @@ export function syncTimer(t: TimerInput, now: number): TimerState {
 }
 
 /** Whether the student may open or answer a question in `sectionIndex` right now. */
-export function canVisitSection(_rules: Rules, sectional: boolean, order: number[], currentPos: number, sectionIndex: number) {
-  // Sections lock only under sectional timers; with one common timer students move freely.
-  if (!sectional) return true;
+export function canVisitSection(_rules: Rules, sectional: boolean, order: number[], currentPos: number, sectionIndex: number, closed: number[] = []) {
+  // Under sectional timers only the open section can be used. With one common timer students move
+  // freely, except into sections they have already submitted.
+  if (!sectional) return !closed.includes(sectionIndex);
   return order[currentPos] === sectionIndex;
+}
+
+/**
+ * One-timer tests: the sections still open after `section` is submitted, or null when that
+ * submit is not allowed (no such section, or it is already closed). An empty list means the test is done.
+ */
+export function closeSection(sectionCount: number, closed: number[], section: number): number[] | null {
+  if (!Number.isInteger(section) || section < 0 || section >= sectionCount || closed.includes(section)) return null;
+  const now = [...closed, section];
+  return Array.from({ length: sectionCount }, (_, i) => i).filter(i => !now.includes(i));
 }
 
 export type QuestionKey = { type: 'MCQ' | 'TITA' | 'MSQ'; correct: string; marksCorrect: number; marksWrong: number };

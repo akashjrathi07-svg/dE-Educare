@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Chips, Drawer, Field, Head, Status, useAction } from '../ui';
-import { saveCourse, type CourseInput } from './actions';
+import { deleteCourse, saveCourse, type CourseInput } from './actions';
 
-type Course = CourseInput & { slug: string; exam: string; students: number; folders: string[] };
+type Course = CourseInput & { slug: string; exam: string; students: number; paid: number; folders: string[] };
 
 const VALIDITY = { till_exam: 'Till exam date', '6m': '6 months', '12m': '12 months' };
 const GURU = { '10/day': '10 a day', '50/day': '50 a day', unlimited: 'Unlimited' };
@@ -16,6 +16,10 @@ const TYPE: Record<string, string> = { full_mock: 'Full mocks', sectional: 'Sect
 
 export function CoursesClient({ courses, exams, tests, nodes }: { courses: Course[]; exams: { id: string; name: string }[]; tests: TestRow[]; nodes: { id: string; path: string; examId: string }[] }) {
   const [form, setForm] = useState<CourseInput | null>(null);
+  const [del, setDel] = useState<string | null>(null);   // typed name while confirming a delete
+  const open = (c: CourseInput | null) => { setDel(null); setForm(c); };
+  const current = form?.id ? courses.find(c => c.id === form.id) : undefined;
+  const bought = !!current && (current.paid > 0 || current.students > 0);
   const [filter, setFilter] = useState('');
   const { busy, run } = useAction();
   const set = (p: Partial<CourseInput>) => setForm(f => f && { ...f, ...p });
@@ -23,13 +27,13 @@ export function CoursesClient({ courses, exams, tests, nodes }: { courses: Cours
   return (
     <>
       <Head title="Courses & plans" sub="Products students can buy on the website and app">
-        <button type="button" className="btn" onClick={() => setForm(blank(exams[0]?.id ?? null))}>New course</button>
+        <button type="button" className="btn" onClick={() => open(blank(exams[0]?.id ?? null))}>New course</button>
       </Head>
       <div className="tbl-wrap">
         <div className="tbl" style={{ '--minw': '980px', '--cols': 'minmax(0,1.5fr) 90px 90px 120px minmax(0,1.4fr) 90px 90px 80px' } as React.CSSProperties}>
           <div className="tr th"><span>Course</span><span>Exam</span><span>Price</span><span>Validity</span><span>Includes</span><span>Guru</span><span>Students</span><span>Status</span></div>
           {courses.map(c => (
-            <button key={c.id} type="button" className="tr" onClick={() => setForm({ ...c })}>
+            <button key={c.id} type="button" className="tr" onClick={() => open({ ...c })}>
               <div className="stack" style={{ '--gap': '2px' } as React.CSSProperties}><span className="t">{c.name}</span><span className="s mono">{c.slug} · {c.channels.join(' + ')}</span></div>
               <span>{c.exam}</span>
               <span>{c.price ? '₹' + inr(c.price) : 'Free'}</span>
@@ -45,9 +49,24 @@ export function CoursesClient({ courses, exams, tests, nodes }: { courses: Cours
       <p className="note">The checkout link for a course is <span className="mono">/checkout?plan=&lt;id&gt;</span>. Website buttons already point to these ids. Prices typed on the WordPress site are text, so update them there too when you change a price here.</p>
 
       {form && (
-        <Drawer title={form.id ? 'Edit course' : 'New course'} onClose={() => setForm(null)}
-          foot={<><button type="button" className="btn ghost" onClick={() => setForm(null)}>Cancel</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => run(() => saveCourse(form), r => r.ok && setForm(null))}>{busy ? 'Saving…' : 'Save course'}</button></>}>
+        <Drawer title={form.id ? 'Edit course' : 'New course'} onClose={() => open(null)}
+          foot={del !== null && current ? <>
+            <button type="button" className="btn ghost" onClick={() => setDel(null)}>Keep course</button>
+            <button type="button" className="btn danger" disabled={busy || (bought && del.trim() !== current.name)} onClick={() => run(() => deleteCourse(current.id!, del), r => r.ok && open(null))}>{busy ? 'Deleting…' : 'Delete for good'}</button>
+          </> : <>
+            {current && <button type="button" className="btn ghost" style={{ marginRight: 'auto', color: 'var(--bad-solid)' }} onClick={() => setDel('')}>Delete course</button>}
+            <button type="button" className="btn ghost" onClick={() => open(null)}>Cancel</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => run(() => saveCourse(form), r => r.ok && open(null))}>{busy ? 'Saving…' : 'Save course'}</button></>}>
+          {del !== null && current && (
+            <div className="card pad stack" role="alert" style={{ '--gap': '10px', border: '2px solid var(--bad-solid)' } as React.CSSProperties}>
+              <b>Delete {current.name}?</b>
+              <span className="s">This can’t be undone. The course comes off the website and app, and its folder link on the Tests screen is removed. Its tests stay in Admin → Tests.</span>
+              {bought
+                ? <span className="s"><b>{inr(current.students)} student{current.students === 1 ? '' : 's'} will lose access</b> to this course{current.paid ? <>, including people who paid ({inr(current.paid)} paid order{current.paid === 1 ? '' : 's'})</> : null}. Payment records and invoices stay in Admin → Payments.</span>
+                : <span className="s">Nobody has bought or been given this course.</span>}
+              {bought && <Field label={`Type ${current.name} to confirm`}><input className="input" value={del} onChange={e => setDel(e.target.value)} autoFocus /></Field>}
+            </div>
+          )}
           <Field label="Course name" req><input className="input" value={form.name} placeholder="CAT Test Series" onChange={e => set({ name: e.target.value })} /></Field>
           <Field label="Exam">
             <select className="input" value={form.examId ?? ''} onChange={e => set({ examId: e.target.value || null })}>

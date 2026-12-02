@@ -36,10 +36,10 @@ export default async function Payments({ searchParams }: { searchParams: Promise
     and not exists (select 1 from entitlements e where e.user_id = o.user_id and e.course_id = o.course_id and (e.ends_at is null or e.ends_at > now()))`;
   const [rows, [n], [hook]] = await Promise.all([
     sql`
-      select o.id, o.created_at, o.paid_at, o.status, o.gateway, o.amount_paise, o.invoice_no, o.checked_at, c.name as plan, u.id as user_id, u.name, u.phone,
+      select o.id, o.created_at, o.paid_at, o.status, o.gateway, o.amount_paise, o.invoice_no, o.checked_at, coalesce(c.name, o.course_name, 'Deleted course') as plan, u.id as user_id, u.name, u.phone,
         (select p.raw from payments p where p.order_id = o.id order by p.verified_at limit 1) as raw,
         exists (select 1 from entitlements e where e.user_id = o.user_id and e.course_id = o.course_id and (e.ends_at is null or e.ends_at > now())) as has_access
-      from orders o join courses c on c.id = o.course_id join users u on u.id = o.user_id
+      from orders o left join courses c on c.id = o.course_id join users u on u.id = o.user_id
       where o.created_at > now() - interval '120 days'
         ${tab === 'stuck' ? sql`and ${stuck}` : tab === 'paid' ? sql`and o.status = 'paid'` : sql``}
         ${q ? sql`and (u.name ilike ${'%' + q + '%'} ${digits.length >= 4 ? sql`or u.phone like ${'%' + digits + '%'}` : sql``} or o.invoice_no ilike ${'%' + q + '%'})` : sql``}

@@ -20,6 +20,9 @@ export function ExamWindow({ initial }: { initial: State }) {
   const [st, setSt] = useState(initial);
   const qs = st.questions;
   const sectional = st.sectional;
+  // One-timer tests: sections the student has submitted early. They stay locked.
+  const closed = st.closedSections ?? [];
+  const isOpen = (i: number) => !closed.includes(i);
   const fourStates = st.rules.palette === '4 states';
   const omr = !!st.rules.omr || st.rules.palette === 'OMR bubbles';
 
@@ -29,8 +32,8 @@ export function ExamWindow({ initial }: { initial: State }) {
   const startQ = () => {
     const cur = st.order[Math.min(st.currentPos, st.order.length - 1)];
     const last = initial.lastQuestion && qs.find(q => q.id === initial.lastQuestion);
-    if (last && (!sectional || last.sectionIndex === cur)) return last.id;
-    return (qs.find(q => !sectional || q.sectionIndex === cur) ?? qs[0]).id;
+    if (last && (sectional ? last.sectionIndex === cur : isOpen(last.sectionIndex))) return last.id;
+    return (qs.find(q => (sectional ? q.sectionIndex === cur : isOpen(q.sectionIndex))) ?? qs[0]).id;
   };
   const [cur, setCur] = useState<string>(startQ);
   const [left, setLeft] = useState(initial.secondsLeft);
@@ -64,7 +67,9 @@ export function ExamWindow({ initial }: { initial: State }) {
 
   const q = qs.find(x => x.id === cur) ?? qs[0];
   const openSection = sectional ? st.order[Math.min(st.currentPos, st.order.length - 1)] : q.sectionIndex;
-  const isLastSection = !sectional || st.currentPos >= st.order.length - 1;
+  const openCount = st.sections.filter(s => isOpen(s.index)).length;
+  // "Submit section" shows whenever another section is still to come.
+  const isLastSection = st.sections.length < 2 || (sectional ? st.currentPos >= st.order.length - 1 : openCount <= 1);
 
   const queue = (id: string, patch: Omit<Change, 'questionId'>) => {
     const prev = pending.current.get(id) ?? { questionId: id };
@@ -103,7 +108,8 @@ export function ExamWindow({ initial }: { initial: State }) {
     if (r.submitted) { router.replace(`/results/${st.attemptId}`); return; }
     setSt(r);
     deadline.current = Date.now() + r.secondsLeft * 1000;
-    const next = r.questions.find((x: Q) => !r.sectional || x.sectionIndex === r.order[r.currentPos]);
+    const shut: number[] = r.closedSections ?? [];
+    const next = r.questions.find((x: Q) => (r.sectional ? x.sectionIndex === r.order[r.currentPos] : !shut.includes(x.sectionIndex)));
     if (next) go(next.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st.attemptId, router]);
@@ -121,13 +127,13 @@ export function ExamWindow({ initial }: { initial: State }) {
   const nextSection = useCallback(async () => {
     setBusy(true);
     const changes = drain();
-    const r = await fetch(`/api/attempts/${st.attemptId}/next-section`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ changes }) }).then(r => r.json()).catch(() => null);
+    const r = await fetch(`/api/attempts/${st.attemptId}/next-section`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ changes, section: openSection }) }).then(r => r.json()).catch(() => null);
     setConfirm(null);
     if (r?.submitted) { router.replace(`/results/${st.attemptId}`); return; }
     await refetch();
     setBusy(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [st.attemptId, router, refetch]);
+  }, [st.attemptId, router, refetch, openSection]);
 
   // Clock. The server is the authority; we resync on every save.
   useEffect(() => {
@@ -161,6 +167,8 @@ export function ExamWindow({ initial }: { initial: State }) {
 
   function go(id: string) {
     if (id === curRef.current) return;
+    const target = qs.find(x => x.id === id);
+    if (target && !sectional && !isOpen(target.sectionIndex)) return;
     tally();
     curRef.current = id;
     shownAt.current = Date.now();
@@ -171,7 +179,7 @@ export function ExamWindow({ initial }: { initial: State }) {
   }
 
   const inSection = useMemo(() => qs.filter(x => x.sectionIndex === openSection), [qs, openSection]);
-  const navList = sectional ? inSection : qs;
+  const navList = sectional ? inSection : qs.filter(x => isOpen(x.sectionIndex));
   const idx = navList.findIndex(x => x.id === q.id);
   const goNext = () => { const n = navList[idx + 1]; if (n) go(n.id); };
   const goPrev = () => { const p = navList[idx - 1]; if (p) go(p.id); };
@@ -184,7 +192,7 @@ export function ExamWindow({ initial }: { initial: State }) {
     if (a) return 'a';
     return visited[x.id] ? 'v' : 'n';
   };
-  const scope = sectional ? inSection : qs;
+  const scope = sectional || confirm === 'section' ? inSection : qs;
   const legendDefs: [Status, string][] = fourStates
     ? [['a', 'Answered'], ['v', 'Not answered'], ['n', 'Not visited'], ['m', 'Marked for review']]
     : [['a', 'Answered'], ['v', 'Not answered'], ['n', 'Not visited'], ['m', 'Marked for review'], ['am', 'Answered & marked']];
@@ -229,11 +237,11 @@ export function ExamWindow({ initial }: { initial: State }) {
       {!omr && st.sections.length > 1 && (
         <div className="exam-tabs" role="tablist">
           {st.sections.map(s => {
-            const locked = sectional && s.index !== openSection;
+            const locked = sectional ? s.index !== openSection : !isOpen(s.index);
             return (
               <button key={s.index} type="button" role="tab" aria-current={s.index === openSection} disabled={locked}
                 onClick={() => { const first = qs.find(x => x.sectionIndex === s.index); if (first) go(first.id); }}>
-                {s.name} <span style={{ fontWeight: 600, color: 'var(--faint)' }}>({s.count}){locked ? ' · locked' : ''}</span>
+                {s.name} <span style={{ fontWeight: 600, color: 'var(--faint)' }}>({s.count}){locked ? (sectional ? ' · locked' : ' · submitted') : ''}</span>
               </button>
             );
           })}
@@ -334,7 +342,7 @@ export function ExamWindow({ initial }: { initial: State }) {
             </>
           )}
           <div className="stack" style={{ marginTop: 'auto', '--gap': '8px' } as React.CSSProperties}>
-            {sectional && !isLastSection && <button type="button" className="btn ghost block" onClick={() => setConfirm('section')} disabled={busy}>Submit section →</button>}
+            {!isLastSection && <button type="button" className="btn ghost block" onClick={() => setConfirm('section')} disabled={busy}>Submit section →</button>}
             <button type="button" className="btn strong block" style={{ padding: 13 }} onClick={() => setConfirm('submit')} disabled={busy}>{busy ? 'Submitting…' : 'Submit test'}</button>
           </div>
         </aside>
@@ -344,7 +352,7 @@ export function ExamWindow({ initial }: { initial: State }) {
         <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="confirm-h">
           <div className="modal">
             <div id="confirm-h" style={{ font: '800 22px var(--sans)' }}>{confirm === 'submit' ? 'Submit this test?' : `Submit ${st.sections[openSection]?.name}?`}</div>
-            {confirm === 'section' && <p className="muted" style={{ margin: 0, fontSize: 14 }}>You won’t be able to come back to this section. The next section’s timer starts now.</p>}
+            {confirm === 'section' && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{sectional ? 'You won’t be able to come back to this section. The next section’s timer starts now.' : 'You won’t be able to come back to this section. The test timer keeps running for the sections still open.'}</p>}
             <div className="legend">
               {legend.map(l => <div key={l.k} style={{ justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'var(--sunk)' }}><span>{l.label}</span><span className="mono">{l.n}</span></div>)}
             </div>

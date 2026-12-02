@@ -77,8 +77,8 @@ export async function enrolStudent(input: EnrolInput, staffId: string): Promise<
       const [{ n }] = await tx`select nextval('invoice_seq')::int as n`;
       const invoice = 'DE-' + new Date().getFullYear() + '-' + String(n).padStart(6, '0');
       const [o] = await tx`
-        insert into orders (user_id, course_id, amount_paise, gateway, gateway_order_id, status, invoice_no, paid_at)
-        values (${user.id}, ${course.id}, ${shares[i]}, 'offline', ${'OFFLINE-' + crypto.randomUUID()}, 'paid', ${invoice}, now()) returning id`;
+        insert into orders (user_id, course_id, course_name, amount_paise, gateway, gateway_order_id, status, invoice_no, paid_at)
+        values (${user.id}, ${course.id}, ${course.name}, ${shares[i]}, 'offline', ${'OFFLINE-' + crypto.randomUUID()}, 'paid', ${invoice}, now()) returning id`;
       await tx`insert into payments (order_id, gateway_payment_id, method, amount_paise, raw)
         values (${o.id}, ${'OFFLINE-' + crypto.randomUUID()}, ${input.pay}, ${shares[i]},
                 ${tx.json({ reference: (input.reference ?? '').slice(0, 120), note: (input.note ?? '').slice(0, 500), by: staffId } as never)})`;
