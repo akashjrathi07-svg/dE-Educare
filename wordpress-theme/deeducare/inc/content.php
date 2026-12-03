@@ -31,16 +31,16 @@ function de_plans() {
 	return de_apply_portal_prices( array(
 		'cat'  => array(
 			array( 'id' => 'cat-free', 'name' => 'Daily Free Test', 'price' => 'Free', 'amount' => 0, 'desc' => 'A fresh test every day across VARC, DILR and Quant, free forever.', 'feat' => array( 'One new test every day', 'CAT-style interface', 'Instant scorecard' ), 'best' => 'For building a daily habit.', 'cta' => 'Start today’s test', 'free' => true ),
-			array( 'id' => 'cat-10', 'name' => '10 CAT Mocks', 'tag' => 'RECOMMENDED', 'price' => '₹599', 'amount' => 599, 'desc' => 'Full-length mocks plus previous year papers as mocks, at real exam difficulty and length.', 'feat' => array( '10 full-length CAT mocks', 'All-India percentile', 'Worked solutions', 'Performance scorecard' ), 'best' => 'For students who know the syllabus and want volume.', 'cta' => 'Buy 10 Mocks' ),
-			array( 'id' => 'cat-ts', 'name' => 'CAT Test Series', 'tag' => 'MOST POPULAR', 'price' => '₹999', 'amount' => 999, 'mrp' => 2500, 'desc' => '20 full-length mocks, 10 sectionals per section, 3 topic tests per topic, PYQs as mocks.', 'feat' => array( '20 mocks, 30 sectionals', '3 topic tests per topic', 'Topic-wise analytics', '50 Guru coins a day', 'New tests added through the year' ), 'best' => 'For structured practice at every level.', 'cta' => 'Get the Test Series', 'dark' => true ),
+			array( 'id' => 'cat-10', 'name' => '10 CAT Mocks', 'tag' => 'RECOMMENDED', 'price' => '₹1,299', 'amount' => 1299, 'desc' => 'Full-length mocks plus previous year papers as mocks, at real exam difficulty and length.', 'feat' => array( '10 full-length CAT mocks', 'All-India percentile', 'Worked solutions', 'Performance scorecard' ), 'best' => 'For students who know the syllabus and want volume.', 'cta' => 'Buy 10 Mocks' ),
+			array( 'id' => 'cat-ts', 'name' => 'CAT Test Series', 'tag' => 'MOST POPULAR', 'price' => '₹2,500', 'amount' => 2500, 'desc' => '20 full-length mocks, 10 sectionals per section, 3 topic tests per topic, PYQs as mocks.', 'feat' => array( '20 mocks, 30 sectionals', '3 topic tests per topic', 'Topic-wise analytics', '50 Guru coins a day', 'New tests added through the year' ), 'best' => 'For structured practice at every level.', 'cta' => 'Get the Test Series', 'dark' => true ),
 		),
 		'cet'  => array(
 			array( 'id' => 'cet-free', 'name' => 'Daily Free Test', 'price' => 'Free', 'amount' => 0, 'desc' => 'A fresh CET-pattern test every day across LR, AR, QA and VA.', 'feat' => array( 'New test daily', 'Instant scorecard' ), 'best' => 'For a daily practice habit from day one.', 'cta' => 'Start free', 'free' => true ),
-			array( 'id' => 'cet-mock', 'name' => 'CET Mock Series', 'price' => '₹ —', 'desc' => 'Full-length mocks that match the real exam’s speed. CET rewards quick, accurate attempts with no penalty for guessing.', 'feat' => array( 'Full-length CET mocks', 'Speed tracking per section' ), 'best' => 'For high-volume, realistic mock practice.', 'cta' => 'Buy Mock Series' ),
+			array( 'id' => 'cet-mock', 'name' => 'CET Mock Series', 'price' => '₹1,500', 'amount' => 1500, 'mrp' => 1800, 'desc' => 'Full-length mocks that match the real exam’s speed. CET rewards quick, accurate attempts with no penalty for guessing.', 'feat' => array( 'Full-length CET mocks', 'Speed tracking per section' ), 'best' => 'For high-volume, realistic mock practice.', 'cta' => 'Buy Mock Series' ),
 			array( 'id' => 'cet-ts', 'name' => 'CET Test Series', 'tag' => 'MOST POPULAR', 'price' => '₹1,800', 'amount' => 1800, 'mrp' => 2500, 'desc' => '30 full-length mocks, 40 sectionals (10 per section) and 3 topic tests for every topic, with section-wise analysis.', 'feat' => array( '30 mocks, 40 sectionals', '3 topic tests per topic', 'Section-wise speed analysis', '50 Guru coins a day' ), 'best' => 'From foundation to exam-ready.', 'cta' => 'Get the Test Series', 'dark' => true ),
 		),
 		'omet' => array(
-			array( 'id' => 'om-single', 'name' => 'SNAP 15 Mocks', 'tag' => 'SNAP 2026', 'price' => '₹1,000', 'amount' => 1000, 'mrp' => 1500, 'desc' => '15 full-length SNAP mocks in the real SNAP pattern, marking and timing, with Guru’s AI analysis after every mock.', 'feat' => array( '15 full-length SNAP mocks', 'Real SNAP pattern, marking and timing', 'All-India percentile', 'AI analysis after every mock' ), 'best' => 'For SNAP aspirants.', 'cta' => 'Get SNAP 15 Mocks' ),
+			array( 'id' => 'om-single', 'name' => 'SNAP 15 Mocks', 'tag' => 'SNAP 2026', 'price' => '₹699', 'amount' => 699, 'mrp' => 1000, 'desc' => '15 full-length SNAP mocks in the real SNAP pattern, marking and timing, with Guru’s AI analysis after every mock.', 'feat' => array( '15 full-length SNAP mocks', 'Real SNAP pattern, marking and timing', 'All-India percentile', 'AI analysis after every mock' ), 'best' => 'For SNAP aspirants.', 'cta' => 'Get SNAP 15 Mocks' ),
 			array( 'id' => 'om-pack', 'name' => 'NMAT, XAT & CMAT Mocks', 'tag' => 'COMING SOON', 'soon' => true, 'price' => '₹ —', 'desc' => 'Full-length mocks for NMAT, XAT and CMAT, each in its own pattern, marking and timing.', 'feat' => array( 'NMAT, XAT and CMAT mocks', 'Each exam’s own pattern and timing', 'AI analysis after every mock' ), 'best' => 'Tap Notify me to hear first.', 'cta' => 'Notify me' ),
 		),
 	) );
@@ -176,7 +176,7 @@ function de_exams() {
 				array( 'What MAH-CET percentile do I need for JBIMS?', 'In recent CAP rounds JBIMS has closed at about 99.9 percentile for Maharashtra open-category candidates, Sydenham at about 99.5 and PUMBA at about 98. Cutoffs vary by category and year; try the college predictor on Free resources.' ),
 				array( 'Is there negative marking in MBA-CET?', 'No. Every question carries one mark and wrong answers cost nothing, so attempt every question.' ),
 				array( 'Which sections matter most in CET?', 'Logical Reasoning has 75 of 200 questions and Abstract Reasoning 25, so reasoning speed has the biggest effect on your score.' ),
-				array( 'How many CET mocks should I take?', 'Aim for 15 to 20 full mocks, with two a week in the final month. The CET Test Series has 30 full mocks and 40 sectionals for ₹1,800.' ),
+				array( 'How many CET mocks should I take?', 'Aim for 15 to 20 full mocks, with two a week in the final month. The CET Test Series has 30 full mocks and 40 sectionals for ' . de_price( 'cet-ts', '₹1,800' ) . '.' ),
 				array( 'When is MBA-CET held?', 'Usually in March, over several days. Check the State CET Cell website for the official dates.' ),
 				array( 'Can I prepare for CAT and CET together?', 'Yes. Concepts overlap. Add CET-specific mocks after CAT to build speed in LR and AR.' ),
 				array( 'Which colleges can I get through CET?', 'JBIMS, Sydenham, K J Somaiya, PUMBA, Welingkar and many more through the CAP rounds.' ),
@@ -202,11 +202,11 @@ function de_exams() {
 			'slug'    => 'omet',
 			'eyebrow' => 'SNAP · NMAT · XAT · CMAT',
 			'title'   => 'SNAP Mock Tests 2026 and OMET Preparation',
-			'intro'   => 'SNAP 15 Mocks are live: 15 full-length mocks in the real SNAP pattern, marking and timing for ₹1,000, with AI analysis after every mock. NMAT, XAT and CMAT mocks are coming soon. Pick an exam to see its pattern, dates and colleges.',
+			'intro'   => 'SNAP 15 Mocks are live: 15 full-length mocks in the real SNAP pattern, marking and timing for ' . de_price( 'om-single', '₹699' ) . ', with AI analysis after every mock. NMAT, XAT and CMAT mocks are coming soon. Pick an exam to see its pattern, dates and colleges.',
 			'freeCta' => 'Take a free OMET test',
 			'img'     => 'img_omet',
 			'tone'    => 'oklch(0.42 0.12 280)',
-			'stats'   => array( array( '15', 'SNAP mocks' ), array( '60 Q', '60 min each' ), array( '₹1,000', 'SNAP 15 Mocks' ), array( 'Soon', 'NMAT · XAT · CMAT' ) ),
+			'stats'   => array( array( '15', 'SNAP mocks' ), array( '60 Q', '60 min each' ), array( de_price( 'om-single', '₹699' ), 'SNAP 15 Mocks' ), array( 'Soon', 'NMAT · XAT · CMAT' ) ),
 		),
 	);
 }
@@ -332,7 +332,7 @@ function de_omet_view( $key ) {
 			array( 'How many attempts does ' . $name . ' allow?', $attempts . '.' ),
 			array( 'How is ' . $name . ' different from CAT?', $o['ov'] ),
 			array( 'Which colleges accept ' . $name . '?', implode( ', ', $o['colleges'] ) . ', and more.' ),
-			array( 'Which OMET mocks are available?', 'SNAP 15 Mocks are live for ₹1,000: 15 full-length SNAP mocks with AI analysis. Mocks for NMAT, XAT and CMAT are coming soon; tap Notify me to hear first.' ),
+			array( 'Which OMET mocks are available?', 'SNAP 15 Mocks are live for ' . de_price( 'om-single', '₹699' ) . ': 15 full-length SNAP mocks with AI analysis. Mocks for NMAT, XAT and CMAT are coming soon; tap Notify me to hear first.' ),
 			array( 'Can I use CAT mocks to prepare for OMETs?', 'Yes for concepts, but each OMET has its own timing and marking. Take at least three exam-specific mocks before your test.' ),
 			array( 'Do ' . $name . ' tests get AI analysis?', 'Yes. Every attempt gets section scores, time per question and a written plan from Guru.' ),
 		),

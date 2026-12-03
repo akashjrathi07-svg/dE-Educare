@@ -512,7 +512,7 @@
 		calc();
 	} );
 
-	/* ---------- Numbers count up when they scroll into view (200, 150 min, ₹1,800 …) ---------- */
+	/* ---------- Numbers count up when they scroll into view (200, 150 min …; prices stay as they are) ---------- */
 	if ( ! reduceMotion && 'IntersectionObserver' in window ) {
 		var cio = new IntersectionObserver( function ( entries ) {
 			entries.forEach( function ( en ) {
@@ -529,10 +529,12 @@
 				requestAnimationFrame( step );
 			} );
 		}, { threshold: 0.6 } );
-		$$( '.de-stat__v, .de-fact__v, .de-qa__facts dd, .de-ts__counts dd, .de-price-card__price, .de-plan__price' ).forEach( function ( el ) {
+		$$( '.de-stat__v, .de-fact__v, .de-qa__facts dd, .de-ts__counts dd' ).forEach( function ( el ) {
 			if ( el.children.length ) { return; }
 			var txt = el.textContent.trim();
 			if ( ! /^\D{0,2}[\d,]{2,}(\s|$|%|\+)/.test( txt ) ) { return; }
+			// Prices never count up: a paused tab would leave "₹0" on screen.
+			if ( txt.indexOf( '₹' ) > -1 ) { return; }
 			el.setAttribute( 'data-count-text', txt );
 			cio.observe( el );
 		} );

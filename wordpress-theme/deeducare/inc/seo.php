@@ -275,7 +275,7 @@ function de_page_faqs() {
 				$a = trim( wp_strip_all_tags( implode( ' ', array_map( 'render_block', $b['innerBlocks'] ) ) ) );
 				$q = trim( html_entity_decode( wp_strip_all_tags( $q ), ENT_QUOTES ) );
 				if ( $q && $a ) {
-					$faqs[] = array( $q, html_entity_decode( preg_replace( '/\s+/', ' ', $a ), ENT_QUOTES ) );
+					$faqs[] = array( $q, de_live_price_text( html_entity_decode( preg_replace( '/\s+/', ' ', $a ), ENT_QUOTES ) ) );
 				}
 				continue;
 			}
