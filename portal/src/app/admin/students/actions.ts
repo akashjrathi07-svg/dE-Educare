@@ -89,14 +89,18 @@ export async function enrolMany(lines: string, common: Omit<EnrolInput, 'phone' 
   return { ok: ok > 0, message: `${ok} of ${rows.length} enrolled` + (failed.length ? ` · not done: ${failed.slice(0, 3).join('; ')}${failed.length > 3 ? ` (+${failed.length - 3} more)` : ''}` : '') };
 }
 
-/** A student's submitted tests, newest first, for the student drawer. */
+/** A student's submitted tests for the student drawer: mocks, sectionals and topic tests first, then practice, newest first. */
 export async function studentAttempts(userId: string) {
   await staffOrThrow('students');
   const rows = await sql`
-    select a.id, t.name, a.score::float as score, a.max_score::float as max, a.submitted_at, a.retake_allowed
+    select a.id, t.name, t.type, a.score::float as score, a.max_score::float as max, a.submitted_at, a.retake_allowed
     from attempts a join tests t on t.id = a.test_id
-    where a.user_id = ${userId} and a.status = 'submitted' order by a.submitted_at desc limit 30`;
-  return rows.map(r => ({ id: r.id as string, name: r.name as string, score: `${r.score} / ${r.max}`, date: new Date(r.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), retake: r.retake_allowed as boolean }));
+    where a.user_id = ${userId} and a.status = 'submitted'
+    order by (t.type in ('full_mock', 'sectional', 'pyq', 'topic')) desc, a.submitted_at desc limit 100`;
+  return rows.map(r => ({
+    id: r.id as string, name: r.name as string, mock: ['full_mock', 'sectional', 'pyq', 'topic'].includes(r.type), score: `${r.score} / ${r.max}`,
+    date: new Date(r.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), retake: r.retake_allowed as boolean,
+  }));
 }
 
 /** Lets a student take a test once more after a genuine problem (internet cut, wrong test). The old result stays. */
