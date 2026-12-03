@@ -26,7 +26,12 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
       select n.id, n.name, n.sub, n.is_free,
         (select count(*) from catalog_nodes c where c.parent_id = n.id)::int as kids,
         (select count(*) from tests t where ${liveTest()} and (t.node_id = n.id or (n.course_id is not null
-          and exists (select 1 from course_tests ct where ct.course_id = n.course_id and ct.test_id = t.id) and (n.test_types is null or t.type = any(n.test_types)))))::int as tests
+          and exists (select 1 from course_tests ct where ct.course_id = n.course_id and ct.test_id = t.id) and (n.test_types is null or t.type = any(n.test_types)))))::int as tests,
+        -- Whether any folder at any depth below has a live test: empty folders are hidden from students.
+        exists (
+          with recursive sub as (select n.id, n.course_id, n.test_types union all select c.id, c.course_id, c.test_types from catalog_nodes c join sub on c.parent_id = sub.id)
+          select 1 from sub, tests t where ${liveTest()} and (t.node_id = sub.id or (sub.course_id is not null
+            and exists (select 1 from course_tests ct where ct.course_id = sub.course_id and ct.test_id = t.id) and (sub.test_types is null or t.type = any(sub.test_types))))) as has_tests
       from catalog_nodes n where n.parent_id = ${id} order by n.sort`,
     sql`
       select t.id, t.slug, t.name, t.type, t.duration_min, t.is_free,
@@ -46,6 +51,9 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
   if (!node) return <div className="empty">That section was not found. <Link href="/tests">Back to tests</Link></div>;
 
   const soon = node.exam_status === 'soon';
+  // Students see only folders that lead to a live test; staff also see empty ones, to fill them.
+  const staff = ['admin', 'content', 'faculty', 'support'].includes(u.role);
+  const folders = children.filter(c => c.has_tests || staff);
 
   return (
     <>
@@ -65,7 +73,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
         <Link href="/practice" className="btn soft">Build a practice set</Link>
       </div>
 
-      {soon && !children.length && !tests.length && (
+      {soon && !folders.length && !tests.length && (
         <div className="card pad stack">
           <b>{node.name} test series is launching soon.</b>
           <span className="muted" style={{ fontSize: 14 }}>We’ll notify you when it goes live. Meanwhile, the free daily test and CAT tests are open.</span>
@@ -88,9 +96,9 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
 
-      {children.length > 0 && (
+      {folders.length > 0 && (
         <div className="grid fill">
-          {children.map(c => (
+          {folders.map(c => (
             <Link key={c.id} href={`/tests?node=${c.id}`} className="node-card">
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <span className={'node-mark' + (c.is_free ? ' free' : '')}>{markOf(c.name)}</span>
@@ -100,7 +108,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
                 <div style={{ fontSize: 16, fontWeight: 800 }}>{c.name}</div>
                 <div className="muted" style={{ fontSize: 13, lineHeight: 1.4 }}>{c.sub}</div>
               </div>
-              <div className="mono faint" style={{ fontSize: 11 }}>{c.kids ? `${c.kids} sections` : c.tests ? `${c.tests} tests` : 'Tests'}</div>
+              <div className="mono faint" style={{ fontSize: 11 }}>{!c.has_tests ? 'Empty · hidden from students' : c.kids ? `${c.kids} sections` : c.tests ? `${c.tests} tests` : 'Tests'}</div>
             </Link>
           ))}
         </div>
