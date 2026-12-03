@@ -511,3 +511,42 @@ button.tr:hover, a.tr:hover { background: var(--sunk); color: var(--ink); }
 }
 @media (max-width: 380px) { .exam-foot .btn { padding: 10px 9px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .exam-side { transition: none; } }
+
+/* Response sheets (/sheet/<attempt>, /sheets/<test>): on screen a white page; printed, one student per page set. */
+.sheet-page { background: var(--bg); color: var(--ink); min-height: 100vh; padding: 16px; }
+.sheet-bar { max-width: 820px; margin: 0 auto 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.sheet { max-width: 820px; margin: 0 auto 24px; background: #fff; color: #10142B; padding: 32px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+.sheet + .sheet { break-before: page; }
+.sheet .sheet-head h1 { margin: 2px 0 4px; font-family: var(--sans); font-size: 22px; font-weight: 800; line-height: 1.2; }
+.sheet-brand { font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #1F3A8A; }
+.sheet-meta { color: #5A5F78; font-size: 13px; }
+.sheet-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 16px 0; }
+.sheet-summary div { border: 1px solid #E2E4EE; border-radius: 8px; padding: 8px 10px; }
+.sheet-summary dt { font-size: 11px; color: #5A5F78; } .sheet-summary dd { margin: 0; font-weight: 800; font-size: 15px; }
+.sheet-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12px; }
+.sheet-table th, .sheet-table td { border: 1px solid #E2E4EE; padding: 6px 8px; text-align: left; }
+.sheet-table th { background: #F4F5F9; }
+.sheet-note { color: #5A5F78; font-style: italic; }
+.sheet-q { border-top: 1px solid #E2E4EE; padding: 9px 0; break-inside: avoid; }
+.sheet-set { background: #F8F9FC; border: 1px solid #ECEEF4; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.sheet-qhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.sheet-qhead > span:nth-child(2) { color: #5A5F78; font-size: 12px; text-transform: capitalize; }
+.sheet-res { margin-left: auto; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.sheet-res.ok { background: #DDF3E6; color: #17663A; } .sheet-res.bad { background: #FBE3DE; color: #A5321F; } .sheet-res.skip { background: #ECEEF5; color: #5A5F78; }
+.sheet-text { font-weight: 600; margin-bottom: 6px; }
+.sheet-opts { display: flex; flex-direction: column; gap: 3px; }
+.sheet-opts.two { display: grid; grid-template-columns: 1fr 1fr; }
+.sheet-opt { display: flex; gap: 8px; align-items: flex-start; padding: 3px 8px; border: 1px solid #ECEEF4; border-radius: 6px; }
+.sheet-opt.right { border-color: #3D9A63; background: #EEF9F2; } .sheet-opt.wrong { border-color: #D2543D; background: #FDF1EE; }
+.sheet-k { font: 700 12px var(--mono); width: 18px; }
+.sheet-tag { font-size: 11px; font-weight: 800; white-space: nowrap; }
+.sheet-sol { margin-top: 6px; padding: 6px 10px; background: #F4F6FD; border-radius: 6px; }
+.sheet-foot { margin-top: 16px; color: #8B8FA6; font-size: 11px; text-align: center; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print { display: none !important; }
+  .sheet-page { padding: 0; background: #fff; }
+  .sheet { border: 0; border-radius: 0; padding: 0; margin: 0; max-width: none; }
+  .sheet-res, .sheet-opt, .sheet-summary div, .sheet-sol, .sheet-set, .sheet-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media (max-width: 640px) { .sheet { padding: 18px; } .sheet-bar { flex-wrap: wrap; } }
