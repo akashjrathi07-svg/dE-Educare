@@ -93,24 +93,37 @@ export function StudentsClient({ rows, exams, batches, courses, role, openId, en
 
 type Attempt = Awaited<ReturnType<typeof studentAttempts>>[number];
 
-/** Tests the student has taken. Each test can be taken once; admins and support can allow one more. */
+/** Tests the student has taken, with response-sheet PDFs. Each test can be taken once; admins and support can allow one more. */
 function Attempts({ userId, canAllow }: { userId: string; canAllow: boolean }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const { busy, run } = useAction();
   useEffect(() => { let on = true; studentAttempts(userId).then(r => on && setList(r)); return () => { on = false; }; }, [userId]);
   if (!list) return <div className="note">Loading tests…</div>;
   if (!list.length) return <div className="note">No tests taken yet.</div>;
+  const row = (a: Attempt) => (
+    <div key={a.id} className="row" style={{ justifyContent: 'space-between', fontSize: 13, gap: 8, borderTop: '1px solid var(--line2)', paddingTop: 6 }}>
+      <span style={{ flex: '1 1 160px', minWidth: 0 }}><b>{a.name}</b> <span className="muted">· {a.date} · {a.score}</span></span>
+      <span className="row" style={{ gap: 6 }}>
+        <a className="btn ghost sm" href={`/sheet/${a.id}`} target="_blank" rel="noopener" title="Response sheet with every answer and solution, ready to save as PDF or send">PDF</a>
+        <a className="btn ghost sm" href={`/results/${a.id}`} target="_blank" rel="noopener">Result</a>
+        {a.retake ? <span className="tag">Retake allowed</span>
+          : canAllow && <button type="button" className="btn chip sm" disabled={busy}
+              onClick={() => confirm('Allow this student to take the test once more? Use only for a genuine problem.') && run(() => allowRetake(a.id), r => r.ok && setList(l => l && l.map(x => x.id === a.id ? { ...x, retake: true } : x)))}>Allow a retake</button>}
+      </span>
+    </div>
+  );
+  const mocks = list.filter(a => a.mock), practice = list.filter(a => !a.mock);
   return (
     <div className="stack" style={{ '--gap': '6px' } as React.CSSProperties}>
-      <span className="eyebrow">Tests taken</span>
-      {list.map(a => (
-        <div key={a.id} className="row" style={{ justifyContent: 'space-between', fontSize: 13, flexWrap: 'nowrap' }}>
-          <span><b>{a.name}</b> <span className="muted">· {a.date} · {a.score}</span></span>
-          {a.retake ? <span className="tag">Retake allowed</span>
-            : canAllow && <button type="button" className="btn chip sm" disabled={busy}
-                onClick={() => confirm('Allow this student to take the test once more? Use only for a genuine problem.') && run(() => allowRetake(a.id), r => r.ok && setList(l => l && l.map(x => x.id === a.id ? { ...x, retake: true } : x)))}>Allow a retake</button>}
-        </div>
-      ))}
+      <span className="eyebrow">Mocks and tests · response sheets</span>
+      {mocks.length ? mocks.map(row) : <span className="note">No mocks, sectionals or topic tests yet.</span>}
+      {practice.length > 0 && (
+        <details>
+          <summary className="note" style={{ cursor: 'pointer' }}>Daily tests and practice sets ({practice.length})</summary>
+          <div className="stack" style={{ '--gap': '6px', marginTop: 6 } as React.CSSProperties}>{practice.map(row)}</div>
+        </details>
+      )}
+      <span className="note">PDF opens the response sheet: every question, their answer, the correct answer and the solution. Save it as PDF from the print window and send it.</span>
     </div>
   );
 }
