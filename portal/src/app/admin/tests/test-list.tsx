@@ -38,7 +38,7 @@ export function TestList({ rows, courses, nodes, appUrl, tab }: { rows: Row[]; c
     const picked = rows.filter(r => ids.includes(r.id));
     const tries = picked.reduce((a, r) => a + r.started, 0);
     const what = picked.length === 1 ? `"${picked[0].name}"` : `${picked.length} tests`;
-    if (!window.confirm(`Delete ${what} for good?${tries ? `\n\n${tries} student${tries === 1 ? ' has' : 's have'} taken ${picked.length === 1 ? 'it' : 'them'}; their attempts and results will be deleted too. To only hide a test, choose Archive instead.` : ''}`)) return;
+    if (!window.confirm(`Delete ${what} for good?${tries ? `\n\n${tries} student${tries === 1 ? ' has' : 's have'} taken ${picked.length === 1 ? 'it' : 'them'}; tests students have submitted are archived instead, so their results and response sheets stay.` : ''}`)) return;
     run(() => deleteTests(ids), after);
   };
 
@@ -134,6 +134,7 @@ function EditTest({ row, courses, nodes, onClose, copyLink, onDelete }: { row: R
         <input className="input mono" value={f.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} />
       </Field>
       <div className="row" style={{ '--gap': '8px' } as React.CSSProperties}><button type="button" className="btn ghost sm" onClick={copyLink}>Copy student link</button>
+        {row.attempts > 0 && <a className="btn ghost sm" href={`/sheets/${row.id}`} target="_blank" rel="noopener">Response sheets (PDF) · {row.attempts}</a>}
         <span className="note mono" style={{ fontSize: 12 }}>{row.exam} · {row.typeLabel} · {row.q} questions</span></div>
       <Field label="Duration (minutes)" req hint="Section timers, if the exam has them, change in proportion">
         <input className="input" type="number" min={1} max={600} value={f.minutes} onChange={e => set({ minutes: Number(e.target.value) })} />

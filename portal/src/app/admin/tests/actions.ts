@@ -236,15 +236,28 @@ export async function duplicateTests(ids: string[], courseId: string) {
   return { ok: true, message: `Copied ${made.length} test${made.length === 1 ? '' : 's'}: ${made.slice(0, 3).join(', ')}${made.length > 3 ? '…' : ''}` };
 }
 
-/** Deletes tests for good, with their attempts. Credits students spent on them are given back. */
+/**
+ * Deletes tests that no student has submitted. Tests with submitted attempts are archived instead, so
+ * students keep their results and response sheets (replace a mock by uploading the new one and archiving
+ * the old). Credits students spent on deleted tests are given back.
+ */
 export async function deleteTests(ids: string[]) {
   await staffOrThrow('tests');
   const tests = uuids(ids);
   if (!tests.length) return { ok: false, message: 'Tick at least one test' };
-  const rows = await sql.begin(async tx => {
-    await tx`update test_credits set used_test_id = null, used_at = null where used_test_id = any(${tests}::uuid[])`;
-    return tx`delete from tests where id = any(${tests}::uuid[]) and owner_id is null returning name`;
+  const { deleted, archived } = await sql.begin(async tx => {
+    const archived = await tx`
+      update tests t set status = 'archived' where t.id = any(${tests}::uuid[]) and t.owner_id is null
+        and exists (select 1 from attempts a where a.test_id = t.id and a.status = 'submitted') returning name`;
+    const gone = (await tx`select id from tests where id = any(${tests}::uuid[]) and owner_id is null and status <> 'archived'
+      and not exists (select 1 from attempts a where a.test_id = tests.id and a.status = 'submitted')`).map(r => r.id as string);
+    await tx`update test_credits set used_test_id = null, used_at = null where used_test_id = any(${gone}::uuid[])`;
+    const deleted = await tx`delete from tests where id = any(${gone}::uuid[]) returning name`;
+    return { deleted, archived };
   });
   done();
-  return { ok: true, message: rows.length === 1 ? `${rows[0].name} deleted` : `${rows.length} tests deleted` };
+  const parts = [];
+  if (deleted.length) parts.push(deleted.length === 1 ? `${deleted[0].name} deleted` : `${deleted.length} tests deleted`);
+  if (archived.length) parts.push(`${archived.length === 1 ? archived[0].name + ' was' : archived.length + ' tests were'} archived instead: students have submitted ${archived.length === 1 ? 'it' : 'them'}, and their results stay`);
+  return { ok: true, message: parts.join(' · ') || 'Nothing to delete' };
 }

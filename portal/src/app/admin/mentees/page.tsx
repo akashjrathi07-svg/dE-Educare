@@ -118,6 +118,7 @@ export default async function Mentees({ searchParams }: { searchParams: Promise<
               <span className="row" style={{ gap: 12 }}>
                 <span className="mono">{a.score} / {a.max}</span>
                 <span className="mono muted">{a.accuracy ?? '—'}% acc{a.pctl != null && a.type === 'full_mock' ? ` · ${a.pctl} %ile` : ''}</span>
+                <Link className="btn ghost sm" href={`/sheet/${a.id}`}>PDF</Link>
                 <Link className="btn sm" href={`/results/${a.id}`}>Result</Link>
               </span>
             </div>
@@ -146,7 +147,12 @@ export default async function Mentees({ searchParams }: { searchParams: Promise<
               </div>
             </div>
           )}
-          {test && <p className="note" style={{ margin: 0 }}>First attempt of each student, ranked by score within this class.</p>}
+          {test && (
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <p className="note" style={{ margin: 0 }}>First attempt of each student, ranked by score within this class.</p>
+              <a className="btn sm" href={`/sheets/${test.id}?batch=${batch.id}`} target="_blank" rel="noopener">Class response sheets (PDF)</a>
+            </div>
+          )}
         </div>
       )}
     </>

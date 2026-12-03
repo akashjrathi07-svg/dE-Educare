@@ -1,11 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/server/auth';
-import { sql } from '@/lib/server/db';
-import { attemptReport } from '@/lib/server/attempts';
+import { loadResult } from '@/lib/server/result-data';
 import { mentorCanSeeAttempt } from '@/lib/server/mentor';
-import { analyse, fmt, type AnalysedQuestion } from '@/lib/analysis';
-import { PEER_STATS_MIN_ATTEMPTS } from '@/lib/exam-logic';
+import { fmt } from '@/lib/analysis';
 import { ResultTabs } from './result-tabs';
 import { QuestionReview } from './question-review';
 import { analysisCost } from '@/lib/economy';
@@ -20,27 +18,9 @@ export default async function Result({ params }: { params: Promise<{ id: string 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   // Staff see every result; a mentor sees the results of students in their own batches.
   const staff = ['admin', 'faculty', 'content', 'support'].includes(u.role) || (u.role === 'mentor' && await mentorCanSeeAttempt(u.id, id));
-  const r = await attemptReport(id, u.id, staff);
+  const r = await loadResult(id, u.id, staff);
   if (!r) notFound();
-  const { attempt: a, bundle: b, answers, stats, histMap, solutionsOpen } = r;
-  const topicNodes = await sql`select name, id from catalog_nodes where exam_id = ${b.test.exam_id} and id like '%tp-%' and not exists (select 1 from catalog_nodes c where c.parent_id = catalog_nodes.id)`;
-  const nodeOf = new Map(topicNodes.map(n => [n.name, n.id]));
-  const sectionNames = new Map(b.sections.map(s => [s.id, s.name]));
-
-  const qs: AnalysedQuestion[] = b.questions.map((q, i) => {
-    const ans = answers.get(q.id);
-    const st = stats.get(q.id);
-    const peer = st && st.attempts >= PEER_STATS_MIN_ATTEMPTS ? { avg: Number(st.avg_time_sec), topper: st.topper_time_sec != null ? Number(st.topper_time_sec) : null, acc: Math.round(Number(st.peer_accuracy_pct)) } : null;
-    return {
-      n: i + 1, questionId: q.id, sectionId: q.test_section_id, section: sectionNames.get(q.test_section_id) ?? '', topic: q.topic ?? 'General', topicNode: nodeOf.get(q.topic) ?? null,
-      difficulty: q.difficulty, type: q.type, text: q.text, setText: q.set_text, options: q.options, correct: q.correct,
-      answer: ans?.answer ?? null, result: ans?.is_correct === true ? 'ok' : ans?.is_correct === false ? 'bad' : 'skip', marks: Number(ans?.marks ?? 0),
-      time: ans?.time_spent_sec ?? 0, ideal: q.ideal_time_sec, peer, solution: q.solution_text, video: q.solution_video_url, topicHistory: histMap.get(q.topic) ?? null,
-    };
-  });
-  const data = analyse(qs);
-  if (!solutionsOpen) for (const row of data.timeRows) { row.solution = null; row.video = null; row.correct = null; row.right = 'Shown after the test window closes'; }
-  const [{ total }] = await sql`select count(*)::int as total from attempts where test_id = ${a.test_id} and status = 'submitted'`;
+  const { attempt: a, bundle: b, solutionsOpen, data, total } = r;
 
   const practice = b.test.type === 'practice';
   const hero = [
@@ -62,6 +42,7 @@ export default async function Result({ params }: { params: Promise<{ id: string 
           <h1 className="h1">Result and analysis</h1>
         </div>
         <div className="row">
+          <Link href={`/sheet/${id}`} className="btn ghost">Response sheet (PDF)</Link>
           <GuruButton text={`Analyse my ${a.test_name} result: ${Number(a.percentile).toFixed(1)} %ile, ${weakest?.name ?? 'one section'} was weakest at ${weakest?.acc ?? 0}% accuracy. What should I fix first?`} label="Ask Guru to analyse" />
         </div>
       </div>
