@@ -304,6 +304,46 @@ function de_apply_portal_prices( $by_exam ) {
 	return $by_exam;
 }
 
+/**
+ * A plan's live price as shown on its card ("₹699"), for prices written into sentences.
+ * Falls back to $fallback when the plan is draft or the portal has never been reached.
+ */
+function de_price( $id, $fallback ) {
+	$p = de_plan( $id );
+	return ( $p && ! empty( $p['amount'] ) ) ? $p['price'] : $fallback;
+}
+
+/**
+ * Pages saved in the editor keep the price they were built with. On every view, this swaps the
+ * price in the theme's own price sentences for the portal's live price, so a price change in
+ * Admin → Courses & plans shows everywhere without rebuilding pages.
+ */
+function de_live_price_text( $html ) {
+	if ( false === strpos( $html, '₹' ) ) {
+		return $html;
+	}
+	$rules = array(
+		'om-single' => array(
+			'/(SNAP 15 Mocks are live for |marking and timing for |The SNAP Test Series is )₹\d+(?:,\d+)*/u',
+			'/(de-stat__v[^>]*>)₹\d+(?:,\d+)*(<\/p>\s*(?:<!--.*?-->\s*)*<p[^>]*de-stat__k[^>]*>SNAP 15 Mocks<)/us',
+		),
+		'cet-ts'    => array( '/(30 full mocks and 40 sectionals for )₹\d+(?:,\d+)*/u' ),
+	);
+	foreach ( $rules as $id => $patterns ) {
+		$p = de_plan( $id );
+		if ( ! $p || empty( $p['amount'] ) ) {
+			continue;
+		}
+		foreach ( $patterns as $re ) {
+			$html = preg_replace_callback( $re, function ( $m ) use ( $p ) {
+				return $m[1] . $p['price'] . ( $m[2] ?? '' );
+			}, $html );
+		}
+	}
+	return $html;
+}
+add_filter( 'the_content', 'de_live_price_text', 20 );
+
 /** Returns the plan by id from any exam. */
 function de_plan( $id ) {
 	foreach ( de_plans() as $plans ) {
