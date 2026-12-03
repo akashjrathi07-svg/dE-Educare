@@ -21,7 +21,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
     ${status === 'scheduled' ? sql`and t.status = 'live' and t.live_from > now()` : status === 'live' ? sql`and t.status = 'live' and (t.live_from is null or t.live_from <= now())` : status ? sql`and t.status = ${status}` : sql``}`;
   const [exams, rows, [{ total }], pool, topicPool, courses, nodes] = await Promise.all([
     examRefs(),
-    sql`select t.id, t.slug, t.name, t.type, t.position, t.duration_min, t.is_free, t.status, t.live_from, t.window_end, t.node_id, t.solutions_visibility, t.ranking, t.views, e.code as exam,
+    sql`select t.id, t.slug, t.name, t.type, t.position, t.duration_min, t.is_free, t.status, t.live_from, t.window_end, t.node_id, t.solutions_visibility, t.ranking, t.views, t.created_at, e.code as exam,
           (select count(*)::int from test_questions q where q.test_id = t.id) as q,
           (select count(distinct a.user_id)::int from attempts a where a.test_id = t.id) as started,
           (select count(*)::int from attempts a where a.test_id = t.id and a.status = 'submitted') as attempts,
@@ -100,6 +100,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
           status: t.status === 'live' && t.live_from && new Date(t.live_from) > new Date() ? 'scheduled' : t.status,
           position: t.position ?? null, liveFrom: t.live_from ? new Date(t.live_from).toISOString() : '', windowEnd: t.window_end ? new Date(t.window_end).toISOString() : '',
           nodeId: t.node_id ?? '', solutions: t.solutions_visibility, ranking: t.ranking, views: t.views, started: t.started, attempts: t.attempts, courseIds: t.course_ids ?? [],
+          added: new Date(t.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: '2-digit', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }),
         }))} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         {page > 1 ? <Link className="btn ghost sm" href={link({ page: String(page - 1) })}>← Newer</Link> : <span />}

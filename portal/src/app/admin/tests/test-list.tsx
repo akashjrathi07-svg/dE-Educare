@@ -6,7 +6,7 @@ import { deleteTests, duplicateTests, setTestCourses, setTestStatus, updateTest,
 
 type Row = {
   id: string; slug: string; name: string; type: string; typeLabel: string; exam: string; q: number; minutes: number; free: boolean; status: string;
-  position: number | null; liveFrom: string; windowEnd: string; nodeId: string; solutions: string; ranking: string; views: number; started: number; attempts: number; courseIds: string[];
+  position: number | null; liveFrom: string; windowEnd: string; nodeId: string; solutions: string; ranking: string; views: number; started: number; attempts: number; courseIds: string[]; added: string;
 };
 type Course = { id: string; name: string; exam: string | null };
 type Node = { id: string; path: string; exam: string };
@@ -76,7 +76,7 @@ export function TestList({ rows, courses, nodes, appUrl, tab }: { rows: Row[]; c
               <input type="checkbox" aria-label={'Select ' + t.name} checked={sel.includes(t.id)} onChange={() => setSel(s => (s.includes(t.id) ? s.filter(x => x !== t.id) : [...s, t.id]))} />
               <div className="stack" style={{ '--gap': '2px' } as React.CSSProperties}>
                 <button type="button" className="t" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontWeight: 800 }} onClick={() => setEdit(t)}>{t.name}</button>
-                <span className="s mono">{t.exam} · {t.status === 'live' ? <Link href={`/test/${t.slug}`} target="_blank">{t.slug} ↗</Link> : t.slug}</span>
+                <span className="s mono">{t.exam} · Added {t.added} · {t.status === 'live' ? <Link href={`/test/${t.slug}`} target="_blank">{t.slug} ↗</Link> : t.slug}</span>
               </div>
               <span className="s">{t.typeLabel}</span><span className="mono">{t.q}</span><span className="mono">{t.minutes}</span>
               <span className="s">{[t.free && 'Free', ...t.courseIds.map(name)].filter(Boolean).join(' · ') || <span style={{ color: 'var(--bad)' }}>Nobody can take it</span>}</span>
