@@ -32,9 +32,9 @@ export async function autoBatch(tx: TransactionSql, userId: string, courseId: st
   return b.name;
 }
 
-/** Validity end for a course, as in online purchases. */
+/** Validity end for a course, as in online purchases. A till-exam course whose exam date has passed gets 12 months. */
 function endsAt(tx: TransactionSql, c: { validity: string; exam_date: Date | null }) {
-  return c.validity === '6m' ? tx`now() + interval '6 months'` : c.validity === '12m' || !c.exam_date ? tx`now() + interval '12 months'` : tx`${c.exam_date}::date + interval '1 day'`;
+  return c.validity === '6m' ? tx`now() + interval '6 months'` : c.validity === '12m' || !c.exam_date ? tx`now() + interval '12 months'` : tx`case when ${c.exam_date}::date >= (now() at time zone 'Asia/Kolkata')::date then ${c.exam_date}::date + interval '1 day' else now() + interval '12 months' end`;
 }
 
 /**

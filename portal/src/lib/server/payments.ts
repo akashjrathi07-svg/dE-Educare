@@ -85,7 +85,10 @@ export async function fulfil(orderId: string, paymentId: string, method: string 
     const [{ n }] = await tx`select nextval('invoice_seq')::int as n`;
     await tx`update orders set status = 'paid', paid_at = now(), invoice_no = ${'DE-' + new Date().getFullYear() + '-' + String(n).padStart(6, '0')} where id = ${orderId}`;
     const ends = o.validity === '6m' ? sql`now() + interval '6 months'` : o.validity === '12m' ? sql`now() + interval '12 months'`
-      : o.exam_date ? sql`${o.exam_date}::date + interval '1 day'` : sql`now() + interval '12 months'`;
+      // Till exam: the day after the exam date. If that date has already passed (the portal's date is for the
+      // last cycle), the student is preparing for the next one, so give 12 months instead of access that is already over.
+      : o.exam_date ? sql`case when ${o.exam_date}::date >= (now() at time zone 'Asia/Kolkata')::date then ${o.exam_date}::date + interval '1 day' else now() + interval '12 months' end`
+      : sql`now() + interval '12 months'`;
     await tx`insert into entitlements (user_id, course_id, ends_at, source, order_id) values (${o.user_id}, ${o.course_id}, ${ends}, 'purchase', ${orderId}) on conflict (order_id) do nothing`;
     // Coaching bought online: seat the student in the course's open batch straight away.
     await autoBatch(tx, o.user_id, o.course_id);
