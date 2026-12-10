@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { staffOrThrow } from '@/lib/server/auth';
 import { sql } from '@/lib/server/db';
+import crypto from 'node:crypto';
 import { audienceSize, sendNotification, type Audience } from '@/lib/server/push';
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -75,7 +76,7 @@ export async function setDailyReminder(on: boolean) {
 
 export type PromoInput = {
   id: string | null; kind: 'banner' | 'popup'; title: string; body: string; cta: string; url: string;
-  places: string[]; audience: Audience; startsAt: string; endsAt: string; active: boolean;
+  places: string[]; audience: Audience; startsAt: string; endsAt: string; active: boolean; image: string;
 };
 const PLACES = ['dashboard', 'tests', 'results', 'practice', 'plans'];
 
@@ -93,12 +94,13 @@ export async function savePromo(p: PromoInput) {
   const startsAt = at(p.startsAt), endsAt = p.endsAt ? new Date(p.endsAt + 'T23:59:59+05:30') : null;
   if (startsAt && endsAt && endsAt <= startsAt) return { ok: false, message: 'The end date must be after the start date.' };
   const audience = sql.json(cleanAudience(p.audience) as never);
+  const image = /^\/media\/[0-9a-f-]{36}$/i.test(p.image ?? '') ? p.image : null;
   if (p.id && UUID.test(p.id)) {
     await sql`update promos set kind = ${p.kind}, title = ${title}, body = ${body}, cta = ${cta}, url = ${url}, places = ${places},
-      audience = ${audience}, starts_at = ${startsAt}, ends_at = ${endsAt}, active = ${p.active} where id = ${p.id}`;
+      audience = ${audience}, starts_at = ${startsAt}, ends_at = ${endsAt}, active = ${p.active}, image_url = ${image} where id = ${p.id}`;
   } else {
-    await sql`insert into promos (kind, title, body, cta, url, places, audience, starts_at, ends_at, active, created_by)
-      values (${p.kind}, ${title}, ${body}, ${cta}, ${url}, ${places}, ${audience}, ${startsAt}, ${endsAt}, ${p.active}, ${me.id})`;
+    await sql`insert into promos (kind, title, body, cta, url, places, audience, starts_at, ends_at, active, image_url, created_by)
+      values (${p.kind}, ${title}, ${body}, ${cta}, ${url}, ${places}, ${audience}, ${startsAt}, ${endsAt}, ${p.active}, ${image}, ${me.id})`;
   }
   done();
   return { ok: true, message: p.active ? 'Saved. Students see it on their next page.' : 'Saved as off. Turn it on when ready.' };
@@ -118,4 +120,21 @@ export async function deletePromo(id: string) {
   await sql`delete from promos where id = ${id}`;
   done();
   return { ok: true, message: 'Deleted' };
+}
+
+/** Stores a banner / pop-up image (PNG, JPEG or WebP, up to 2 MB) and returns its /media URL. */
+export async function uploadPromoImage(fd: FormData): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  await staffOrThrow('notify');
+  const file = fd.get('file');
+  if (!(file instanceof Blob)) return { ok: false, message: 'No image' };
+  if (file.size > 2 * 1024 * 1024) return { ok: false, message: 'Image is larger than 2 MB. Export it as JPEG or WebP at the suggested size.' };
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const mime = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png'
+    : bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg'
+    : bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP' ? 'image/webp' : '';
+  if (!mime) return { ok: false, message: 'Use a PNG, JPEG or WebP image' };
+  const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+  const [row] = await sql`insert into media (mime, bytes, sha256) values (${mime}, ${bytes}, ${sha})
+    on conflict (sha256) do update set sha256 = excluded.sha256 returning id`;
+  return { ok: true, url: '/media/' + row.id };
 }

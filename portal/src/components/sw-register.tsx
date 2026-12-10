@@ -5,7 +5,8 @@ import { useEffect } from 'react';
 export function SwRegister() {
   useEffect(() => {
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      // update(): fetch the latest sw.js now, so every device runs the version that shows notifications.
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
     }
   }, []);
   return null;

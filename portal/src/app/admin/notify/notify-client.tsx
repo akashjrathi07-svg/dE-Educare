@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Chips, Drawer, Field, useAction } from '../ui';
 import { PushSwitch } from '@/components/push-opt-in';
-import { cancelPush, createPush, deletePromo, previewAudience, savePromo, setDailyReminder, setPromoActive, type PromoInput } from './actions';
+import { cancelPush, createPush, deletePromo, previewAudience, savePromo, setDailyReminder, setPromoActive, uploadPromoImage, type PromoInput } from './actions';
+import { BannerView, PopupCard, PROMO_IMAGE } from '@/components/promos';
 
 export type Ref = { id: string; name: string; slug?: string };
 type Audience = { exam?: string; hasPlan?: string; notPlan?: string; user?: string };
@@ -160,7 +161,7 @@ export function PushPanel({ exams, courses, stats, history, dailyOn }: {
   );
 }
 
-const blank = (): PromoInput => ({ id: null, kind: 'banner', title: '', body: '', cta: 'Know more', url: '/plans', places: ['dashboard'], audience: {}, startsAt: '', endsAt: '', active: false });
+const blank = (): PromoInput => ({ id: null, kind: 'banner', title: '', body: '', cta: 'Know more', url: '/plans', places: ['dashboard'], audience: {}, startsAt: '', endsAt: '', active: false, image: '' });
 
 export function PromoPanel({ exams, courses, promos }: { exams: Ref[]; courses: Ref[]; promos: PromoRow[] }) {
   const { busy, run } = useAction();
@@ -180,7 +181,7 @@ export function PromoPanel({ exams, courses, promos }: { exams: Ref[]; courses: 
           {promos.map(p => (
             <div key={p.id} className="tr">
               <span><span className={'tag ' + (p.running ? 'ok' : '')}>{p.kind === 'popup' ? 'Pop-up' : 'Banner'}</span></span>
-              <span className="stack" style={{ '--gap': '1px' } as React.CSSProperties}><b>{p.title}</b><span className="s">{p.cta} → {p.url}{p.endsAt ? ` · till ${p.endsAt}` : ''}</span></span>
+              <span className="stack" style={{ '--gap': '1px' } as React.CSSProperties}>{p.image && <img src={p.image} alt="" style={{ width: 96, borderRadius: 6, aspectRatio: p.kind === 'popup' ? '16 / 9' : '4 / 1', objectFit: 'cover' }} />}<b>{p.title}</b><span className="s">{p.cta} → {p.url}{p.endsAt ? ` · till ${p.endsAt}` : ''}</span></span>
               <span className="s">{p.places.map(x => PLACES[x] ?? x).join(', ')}</span>
               <span className="s">{describe(p.audience, exams, courses)}</span>
               <span className="mono">{p.views}</span>
@@ -208,6 +209,7 @@ export function PromoPanel({ exams, courses, promos }: { exams: Ref[]; courses: 
             <input className="input" list="promo-links" value={edit.url} onChange={e => set({ url: e.target.value })} />
           </Field>
           <datalist id="promo-links">{buy.map(c => <option key={c.id} value={'/checkout?plan=' + c.slug}>{'Buy ' + c.name}</option>)}<option value="/plans">Plans page</option><option value="https://deeducare.com/mba-cet/">Website: MBA-CET page</option></datalist>
+          <PromoImage kind={edit.kind} value={edit.image} onChange={image => set({ image })} />
           <Field label="Show on" group hint="Pick the important pages only. Not shown inside a test.">
             <Chips options={Object.keys(PLACES)} labels={PLACES} value={edit.places} onChange={v => set({ places: v as string[] })} />
           </Field>
@@ -217,8 +219,56 @@ export function PromoPanel({ exams, courses, promos }: { exams: Ref[]; courses: 
             <Field label="Till (optional)"><input className="input" type="date" value={edit.endsAt} onChange={e => set({ endsAt: e.target.value })} /></Field>
           </div>
           <label className="row" style={{ gap: 8, fontSize: 13, fontWeight: 700 }}><input type="checkbox" checked={edit.active} onChange={e => set({ active: e.target.checked })} /> On (students see it)</label>
+          <div className="stack" style={{ '--gap': '6px' } as React.CSSProperties}>
+            <span className="eyebrow">Preview · how students see it</span>
+            <div className="promo-preview">
+              {edit.kind === 'banner'
+                ? <BannerView p={{ ...edit, title: edit.title || 'Heading', url: '#' }} onClose={() => {}} />
+                : <PopupCard p={{ ...edit, id: 'preview', title: edit.title || 'Heading', url: '#' }} onClose={() => {}} />}
+            </div>
+          </div>
         </Drawer>
       )}
     </div>
+  );
+}
+
+/** Image for a banner or pop-up: upload, preview, remove. Shows the size that fits best. */
+function PromoImage({ kind, value, onChange }: { kind: 'banner' | 'popup'; value: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [dims, setDims] = useState('');
+  const size = PROMO_IMAGE[kind];
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true); setMsg('');
+    const fd = new FormData(); fd.append('file', f);
+    const r = await uploadPromoImage(fd).catch(() => ({ ok: false as const, message: 'Upload failed. Please try again.' }));
+    setBusy(false);
+    if (r.ok) onChange(r.url); else setMsg(r.message);
+  };
+  const want = size.w / size.h;
+  return (
+    <Field label="Image (optional)" hint={`Best size: ${size.w} × ${size.h} px (${kind === 'banner' ? '4:1, a wide strip' : '16:9'}). PNG, JPEG or WebP, under 2 MB. Keep text and faces in the middle; the edges may be trimmed on phones.`}>
+      <div className="stack" style={{ '--gap': '8px' } as React.CSSProperties}>
+        {value ? (
+          <>
+            <img src={value} alt="" style={{ width: '100%', aspectRatio: size.ratio, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line)' }}
+              onLoad={e => { const i = e.currentTarget; setDims(`${i.naturalWidth} × ${i.naturalHeight}` + (Math.abs(i.naturalWidth / i.naturalHeight - want) > 0.08 ? ' · not the suggested shape, so it is trimmed to fit' : ' · good fit')); }} />
+            {dims && <span className="note" style={{ margin: 0 }}>Your image: {dims}</span>}
+            <div className="row" style={{ gap: 8 }}>
+              <label className="btn ghost sm" style={{ cursor: 'pointer' }}>Replace<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} /></label>
+              <button type="button" className="btn ghost sm" onClick={() => { onChange(''); setDims(''); }}>Remove</button>
+            </div>
+          </>
+        ) : (
+          <label className="promo-drop" style={{ aspectRatio: size.ratio }}>
+            <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} />
+            <span>{busy ? 'Uploading…' : `Tap to upload · ${size.w} × ${size.h}`}</span>
+          </label>
+        )}
+        {msg && <span className="alert err">{msg}</span>}
+      </div>
+    </Field>
   );
 }

@@ -15,9 +15,19 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.p
 const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
 async function registration() {
-  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js', { scope: '/' }));
+  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }));
+  // An older copy of sw.js (from before notifications) can't show pushes: make sure this device has the latest.
+  await reg.update().catch(() => {});
   await navigator.serviceWorker.ready;
   return reg;
+}
+
+/** Shows a notification from this device itself (no server). If it doesn't appear, the device's settings are blocking it. */
+export async function showSample() {
+  if (Notification.permission !== 'granted') return 'Turn notifications on first.';
+  const reg = await registration();
+  await reg.showNotification('DE Educare · sample', { body: 'If you can see this, notifications work on this device.', icon: '/icons/icon-192.png', tag: 'sample' });
+  return '';
 }
 
 /** Where this device stands: on, off (can be turned on), blocked, or not possible here. */
@@ -125,9 +135,25 @@ export function PushSwitch({ admin }: { admin?: boolean }) {
           </span>
         </div>
         {state === 'off' && <button type="button" className="btn sm" disabled={busy} onClick={on}>{busy ? 'Turning on…' : 'Turn on'}</button>}
-        {state === 'on' && <button type="button" className="btn ghost sm" disabled={busy} onClick={off}>Turn off</button>}
+        {state === 'on' && (
+          <span className="row" style={{ gap: 6 }}>
+            <button type="button" className="btn sm" disabled={busy} onClick={async () => setMsg((await showSample()) || 'Sample sent from this device. Didn’t see it? See the checklist below.')}>Show a sample here</button>
+            <button type="button" className="btn ghost sm" disabled={busy} onClick={off}>Turn off</button>
+          </span>
+        )}
       </div>
       {msg && <span className="note" style={{ margin: 0 }}>{msg}</span>}
+      {admin && state === 'on' && (
+        <details>
+          <summary className="note" style={{ cursor: 'pointer', margin: 0 }}>Not seeing notifications? Checklist</summary>
+          <ul className="note" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            <li><b>Windows:</b> Settings → System → Notifications → turn on for <b>Google Chrome</b>, and turn off <b>Do not disturb / Focus</b>. Chrome must be running (it can be minimised).</li>
+            <li><b>Chrome:</b> click the icon left of the address bar → Site settings → Notifications → <b>Allow</b>.</li>
+            <li><b>Android:</b> Settings → Apps → Chrome (or DE Educare) → Notifications → <b>On</b>; also check battery saver isn’t blocking Chrome.</li>
+            <li>“Show a sample here” appears but “Send a test to me” doesn’t: wait a minute and try again, or turn off and on once.</li>
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
