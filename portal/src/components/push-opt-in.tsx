@@ -131,3 +131,85 @@ export function PushSwitch({ admin }: { admin?: boolean }) {
     </div>
   );
 }
+
+const PROMPT_SNOOZE = 'de-push-prompt';
+
+/**
+ * Pop-up asking a student to turn on notifications, on any portal page, a few seconds after it loads.
+ * Shown only on devices that can get them and haven't; "Not now" asks again after 3 days.
+ */
+export function PushPrompt() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    pushState().then(s => {
+      if (s === 'on') { turnOnPush().catch(() => {}); return; } // keep this device linked to whoever is signed in
+      if (s !== 'off') return;
+      try { if (Number(localStorage.getItem(PROMPT_SNOOZE) ?? 0) > Date.now()) return; } catch { /* storage off */ }
+      t = setTimeout(() => setOpen(true), 2500);
+    }).catch(() => {});
+    return () => clearTimeout(t);
+  }, []);
+  if (!open) return null;
+  const later = () => { try { localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + 3 * 86400_000)); } catch { /* storage off */ } setOpen(false); };
+  const turnOn = async () => {
+    setBusy(true);
+    const err = await turnOnPush();
+    setBusy(false);
+    if (err) { setMsg(err); try { localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + 3 * 86400_000)); } catch { /* storage off */ } return; }
+    setMsg('done');
+    setTimeout(() => setOpen(false), 1800);
+  };
+  return (
+    <div className="promo-pop push-modal" role="dialog" aria-modal="true" aria-labelledby="push-modal-h" onClick={e => e.target === e.currentTarget && later()}>
+      <div className="promo-pop__card">
+        <button type="button" className="promo-x" aria-label="Close" onClick={later}>×</button>
+        <span style={{ fontSize: 34 }} aria-hidden="true">🔔</span>
+        <h2 id="push-modal-h">{msg === 'done' ? 'Reminders are on' : 'Never miss your daily test'}</h2>
+        <p>{msg === 'done' ? 'You’ll get a reminder when each day’s free test is live.' : msg || 'Turn on notifications to get a reminder when today’s free test is live, and news about new mocks and offers. No spam.'}</p>
+        {msg !== 'done' && (
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn" disabled={busy} onClick={turnOn}>{busy ? 'Turning on…' : msg ? 'Try again' : 'Turn on reminders'}</button>
+            <button type="button" className="btn ghost" onClick={later}>Not now</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Sign-up step: asks once, then continues to `next`. Skips itself where notifications can't work or are already on. */
+export function PushStep({ next }: { next: string }) {
+  const [state, setState] = useState<PushState>('loading');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const go = () => window.location.replace(next);
+  useEffect(() => {
+    pushState().then(s => { if (s === 'on' || s === 'unsupported' || s === 'denied') go(); else setState(s); }).catch(go);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (state === 'loading') return <p className="sub">One moment…</p>;
+  const turnOn = async () => {
+    setBusy(true);
+    const err = await turnOnPush();
+    setBusy(false);
+    if (err) return setMsg(err);
+    setMsg('done');
+    setTimeout(go, 1200);
+  };
+  return (
+    <div className="stack" style={{ '--gap': '16px' } as React.CSSProperties}>
+      <span style={{ fontSize: 40 }} aria-hidden="true">🔔</span>
+      <h1 className="h1">{msg === 'done' ? 'Reminders are on' : 'Get your daily test reminder'}</h1>
+      <span className="sub">{msg === 'done' ? 'Taking you to your dashboard…' : state === 'ios-install' ? NOTE['ios-install'] : msg || 'We’ll remind you each morning when the free daily test is live, and tell you about new mocks. You can turn it off any time in Profile.'}</span>
+      {msg !== 'done' && (
+        <>
+          {state === 'off' && <button type="button" className="btn lg block" disabled={busy} onClick={turnOn}>{busy ? 'Turning on…' : msg ? 'Try again' : 'Turn on reminders'}</button>}
+          <button type="button" className="btn ghost block" onClick={go}>{state === 'off' ? 'Skip for now' : 'Continue'}</button>
+        </>
+      )}
+    </div>
+  );
+}

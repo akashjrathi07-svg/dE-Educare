@@ -8,6 +8,7 @@ import { syncUnpaidOrders } from '@/lib/server/payments';
 import { activePromos } from '@/lib/server/promos';
 import { sendDue } from '@/lib/server/push';
 import { Promos } from '@/components/promos';
+import { PushPrompt } from '@/components/push-opt-in';
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
@@ -27,6 +28,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
           </Link>
         )}
         <div className="page"><Promos items={promos} />{children}</div>
+        <PushPrompt />
       </main>
       <Guru firstName={(u.name ?? 'there').split(' ')[0]} quota={s.guru} />
     </div>

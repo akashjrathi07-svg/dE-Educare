@@ -17,7 +17,9 @@ async function save(form: FormData) {
   await sql`update users set name = ${name}, target_exam = ${exam}, exam_group = ${e?.exam_group ?? 'mba'}, target_year = ${year}, target_percentile = ${target},
             city = ${String(form.get('city') ?? '').trim().slice(0, 60) || null}, onboarded = true where id = ${u.id}`;
   const next = String(form.get('next') ?? '/');
-  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/');
+  const to = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  // One more step: ask to turn on the daily-test reminder (skips itself where it can't work).
+  redirect('/onboarding/notify?next=' + encodeURIComponent(to));
 }
 
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ next?: string; err?: string }> }) {
