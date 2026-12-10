@@ -43,6 +43,7 @@ export function Promos({ items }: { items: Promo[] }) {
     const p = here.find(x => x.kind === 'popup' && !hidden.includes(x.id));
     if (!p) return;
     const t = setTimeout(() => {
+      if (document.querySelector('.push-modal')) return; // the notifications pop-up is open; try on the next page
       try { if (localStorage.getItem('promo-' + p.id) === today()) return; localStorage.setItem('promo-' + p.id, today()); } catch { /* storage off */ }
       setPopup(p); ping(p.id, 'view');
     }, 3500);
