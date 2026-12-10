@@ -47,7 +47,7 @@ export default async function Notify({ searchParams }: { searchParams: Promise<{
         <PromoPanel exams={ex} courses={co}
           promos={promos.map(p => ({
             id: p.id, kind: p.kind, title: p.title, body: p.body, cta: p.cta, url: p.url, places: p.places, audience: p.audience,
-            startsAt: day(p.starts_at), endsAt: day(p.ends_at), active: p.active, views: p.views, clicks: p.clicks, closes: p.closes,
+            startsAt: day(p.starts_at), endsAt: day(p.ends_at), active: p.active, image: p.image_url ?? '', views: p.views, clicks: p.clicks, closes: p.closes,
             running: p.active && (!p.starts_at || p.starts_at <= new Date()) && (!p.ends_at || p.ends_at > new Date()),
           }))} />
       )}

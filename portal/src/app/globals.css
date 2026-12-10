@@ -575,3 +575,17 @@ button.tr:hover, a.tr:hover { background: var(--sunk); color: var(--ink); }
 @keyframes promoIn { from { opacity: 0; } to { opacity: 1; } }
 .push-preview { display: flex; flex-direction: column; gap: 2px; max-width: 380px; padding: 12px 14px; border-radius: 14px; background: var(--sunk); border: 1px solid var(--line); font-size: 13px; }
 .push-preview__app { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+/* Promo images */
+.promo-banner.has-img { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; gap: 0; }
+.promo-banner__img img { display: block; width: 100%; object-fit: cover; }
+.promo-banner__row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.promo-banner:not(.has-img) .promo-banner__row { flex: 1 1 auto; }
+.promo-banner.has-img .promo-banner__row { padding: 14px 44px 14px 18px; }
+.promo-banner.has-img .promo-x { background: rgba(0,0,0,.45); color: #fff; }
+.promo-pop__card.has-img { padding-top: 0; overflow: hidden; }
+.promo-pop__img { display: block; width: calc(100% + 44px); margin: 0 -22px 4px; object-fit: cover; }
+.promo-pop__card.has-img .promo-x { background: rgba(0,0,0,.45); color: #fff; z-index: 1; }
+.promo-preview { padding: 12px; border-radius: 14px; background: var(--sunk); border: 1px dashed var(--line); }
+.promo-preview .promo-pop__card { width: 100%; box-shadow: none; }
+.promo-drop { display: grid; place-items: center; width: 100%; border: 2px dashed var(--input-line); border-radius: 12px; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; background: var(--sunk); }

@@ -2,7 +2,40 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-export type Promo = { id: string; kind: 'banner' | 'popup'; title: string; body: string; cta: string; url: string; places: string[] };
+export type Promo = { id: string; kind: 'banner' | 'popup'; title: string; body: string; cta: string; url: string; places: string[]; image?: string };
+
+/** Recommended image sizes (shown in Admin): banner 1200 × 300 (4:1), pop-up 1080 × 608 (16:9). */
+export const PROMO_IMAGE = { banner: { w: 1200, h: 300, ratio: '4 / 1' }, popup: { w: 1080, h: 608, ratio: '16 / 9' } } as const;
+
+/** One banner, as students see it (also used for the admin preview). */
+export function BannerView({ p, onClick, onClose }: { p: Pick<Promo, 'title' | 'body' | 'cta' | 'url' | 'image'>; onClick?: () => void; onClose?: () => void }) {
+  return (
+    <div className={'promo-banner' + (p.image ? ' has-img' : '')} role="region" aria-label={p.title}>
+      {p.image && <a href={p.url} onClick={onClick} className="promo-banner__img"><img src={p.image} alt={p.title} style={{ aspectRatio: PROMO_IMAGE.banner.ratio }} /></a>}
+      <div className="promo-banner__row">
+        <div className="promo-banner__text"><b>{p.title}</b>{p.body && <span>{p.body}</span>}</div>
+        <a className="btn white sm" href={p.url} onClick={onClick}>{p.cta}</a>
+      </div>
+      {onClose && <button type="button" className="promo-x" aria-label="Close" onClick={onClose}>×</button>}
+    </div>
+  );
+}
+
+/** One pop-up card, as students see it (also used for the admin preview). */
+export function PopupCard({ p, onClick, onClose }: { p: Pick<Promo, 'id' | 'title' | 'body' | 'cta' | 'url' | 'image'>; onClick?: () => void; onClose?: () => void }) {
+  return (
+    <div className={'promo-pop__card' + (p.image ? ' has-img' : '')}>
+      {onClose && <button type="button" className="promo-x" aria-label="Close" onClick={onClose}>×</button>}
+      {p.image && <a href={p.url} onClick={onClick}><img className="promo-pop__img" src={p.image} alt={p.title} style={{ aspectRatio: PROMO_IMAGE.popup.ratio }} /></a>}
+      <h2 id={'pp-' + p.id}>{p.title}</h2>
+      {p.body && <p>{p.body}</p>}
+      <div className="row" style={{ gap: 8 }}>
+        <a className="btn" href={p.url} onClick={onClick}>{p.cta}</a>
+        {onClose && <button type="button" className="btn ghost" onClick={onClose}>Maybe later</button>}
+      </div>
+    </div>
+  );
+}
 
 /** Which promo places the current page counts as. */
 export function placeOf(path: string) {
@@ -60,24 +93,10 @@ export function Promos({ items }: { items: Promo[] }) {
 
   return (
     <>
-      {banners.map(b => (
-        <div key={b.id} className="promo-banner" role="region" aria-label={b.title}>
-          <div className="promo-banner__text"><b>{b.title}</b>{b.body && <span>{b.body}</span>}</div>
-          <a className="btn white sm" href={b.url} onClick={() => ping(b.id, 'click')}>{b.cta}</a>
-          <button type="button" className="promo-x" aria-label="Close" onClick={() => close(b)}>×</button>
-        </div>
-      ))}
+      {banners.map(b => <BannerView key={b.id} p={b} onClick={() => ping(b.id, 'click')} onClose={() => close(b)} />)}
       {popup && (
         <div className="promo-pop" role="dialog" aria-modal="true" aria-labelledby={'pp-' + popup.id} onClick={e => e.target === e.currentTarget && close(popup)}>
-          <div className="promo-pop__card">
-            <button type="button" className="promo-x" aria-label="Close" onClick={() => close(popup)}>×</button>
-            <h2 id={'pp-' + popup.id}>{popup.title}</h2>
-            {popup.body && <p>{popup.body}</p>}
-            <div className="row" style={{ gap: 8 }}>
-              <a className="btn" href={popup.url} onClick={() => ping(popup.id, 'click')}>{popup.cta}</a>
-              <button type="button" className="btn ghost" onClick={() => close(popup)}>Maybe later</button>
-            </div>
-          </div>
+          <PopupCard p={popup} onClick={() => ping(popup.id, 'click')} onClose={() => close(popup)} />
         </div>
       )}
     </>

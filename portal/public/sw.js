@@ -1,7 +1,7 @@
 /* DE Educare service worker: makes the portal installable and shows an offline page.
    Pages and data are always fetched live (tests, scores and payments must never come from a cache);
    only the app icons and the offline page are cached. Also shows push notifications (daily test, offers). */
-const CACHE = 'de-shell-v2';
+const CACHE = 'de-shell-v3';
 const SHELL = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {
