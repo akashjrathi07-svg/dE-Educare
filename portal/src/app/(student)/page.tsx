@@ -6,6 +6,7 @@ import { streakOf, myRank } from '@/lib/server/xp';
 import { ensureWeek, todayIST } from '@/lib/server/planner';
 import { PlannerTask } from '@/components/planner-task';
 import { COACHING } from '@/lib/features';
+import { PushOptIn } from '@/components/push-opt-in';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -65,6 +66,8 @@ export default async function Dashboard() {
         </div>
         <Link href="/tests" className="btn ghost">Browse all tests →</Link>
       </header>
+
+      <PushOptIn />
 
       <div className="grid" style={{ '--min': '160px' } as React.CSSProperties}>
         {stats.map(s => (
