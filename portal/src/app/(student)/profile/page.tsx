@@ -10,6 +10,7 @@ import { logoutAction } from '@/app/login/actions';
 import { updateProfile } from './actions';
 import { ConvertXp, RedeemButton } from './redeem-button';
 import { COACHING } from '@/lib/features';
+import { PushSwitch } from '@/components/push-opt-in';
 
 export const metadata = { title: 'Profile & rewards' };
 
@@ -192,6 +193,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           <Link className="btn ghost" href="/delete-account" style={{ color: 'var(--bad)' }}>Delete account</Link>
         </div>
       </form>
+      <PushSwitch />
     </>
   );
 }

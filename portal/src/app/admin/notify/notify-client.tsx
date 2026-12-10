@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Chips, Drawer, Field, useAction } from '../ui';
+import { PushSwitch } from '@/components/push-opt-in';
 import { cancelPush, createPush, deletePromo, previewAudience, savePromo, setDailyReminder, setPromoActive, type PromoInput } from './actions';
 
 export type Ref = { id: string; name: string; slug?: string };
@@ -82,6 +83,7 @@ export function PushPanel({ exams, courses, stats, history, dailyOn }: {
         <div className="stat"><span className="k">Devices</span><span className="v" style={{ fontSize: 28 }}>{stats.devices}</span><span className="s">phones and computers</span></div>
         <div className="stat"><span className="k">By exam</span><span className="s" style={{ marginTop: 6 }}>{stats.byExam.map(b => `${b.exam} ${b.n}`).join(' · ') || 'No one yet'}</span></div>
       </div>
+      <PushSwitch admin />
       <p className="note" style={{ margin: 0 }}>Students turn notifications on from a card on their dashboard (once per device). They work on Android phones, the Android app and computers; on iPhone only when the portal is added to the home screen.</p>
 
       <div className="card pad stack" style={{ '--gap': '10px' } as React.CSSProperties}>

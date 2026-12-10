@@ -53,7 +53,7 @@ export async function createPush(p: PushInput) {
   }
   const r = await sendNotification(n.id);
   done();
-  if (!r?.recipients) return { ok: true, message: p.testOnly ? 'None of your devices has notifications on. Open the portal dashboard on your phone and tap Turn on first.' : 'Sent, but nobody in that group has notifications on yet.' };
+  if (!r?.recipients) return { ok: true, message: p.testOnly ? 'None of your devices has notifications on. Tap Turn on in “Notifications on this device” at the top of this page (on your phone too), then send the test again.' : 'Nobody in that group has notifications on yet, so it reached 0 devices. Students turn them on from the card on their dashboard or in Profile.' };
   return { ok: true, message: `Sent to ${r.delivered} of ${r.recipients} device${r.recipients === 1 ? '' : 's'}` };
 }
 
