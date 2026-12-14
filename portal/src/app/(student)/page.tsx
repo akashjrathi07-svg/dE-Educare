@@ -6,6 +6,8 @@ import { streakOf, myRank } from '@/lib/server/xp';
 import { ensureWeek, todayIST } from '@/lib/server/planner';
 import { PlannerTask } from '@/components/planner-task';
 import { COACHING } from '@/lib/features';
+import { showCet27 } from '@/lib/server/offers';
+import { Cet27Banner } from '@/components/cet27-offer';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -39,6 +41,7 @@ export default async function Dashboard() {
       select a.id, t.name, a.score::float as score, a.max_score::float as max, a.percentile::float as pct from attempts a join tests t on t.id = a.test_id
       where a.user_id = ${u.id} and a.status = 'submitted' order by a.submitted_at desc limit 4`,
   ]);
+  const cet27 = await showCet27(u).catch(() => false);
   const days = exam?.exam_date ? Math.max(0, Math.ceil((new Date(exam.exam_date).getTime() - Date.now()) / 86400000)) : null;
   const paid = courses.length > 0;
 
@@ -66,6 +69,7 @@ export default async function Dashboard() {
         <Link href="/tests" className="btn ghost">Browse all tests →</Link>
       </header>
 
+      {cet27 && <Cet27Banner />}
 
       <div className="grid" style={{ '--min': '160px' } as React.CSSProperties}>
         {stats.map(s => (
