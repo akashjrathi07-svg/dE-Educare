@@ -589,3 +589,45 @@ button.tr:hover, a.tr:hover { background: var(--sunk); color: var(--ink); }
 .promo-preview { padding: 12px; border-radius: 14px; background: var(--sunk); border: 1px dashed var(--line); }
 .promo-preview .promo-pop__card { width: 100%; box-shadow: none; }
 .promo-drop { display: grid; place-items: center; width: 100%; border: 2px dashed var(--input-line); border-radius: 12px; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; background: var(--sunk); }
+
+/* CET27 year-end offer (components/cet27-offer.tsx); switches itself off after 31 Dec 2026 IST */
+.de27-strip { position: relative; z-index: 5; margin: -32px -36px 22px; background: #06683A; color: #fff; font-weight: 600; font-size: 15px; line-height: 1.3;
+  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 48px; text-align: center; flex-wrap: wrap; }
+.de27-strip b { color: #F2F94A; }
+.de27-strip s { opacity: .7; }
+.de27-strip .de27-tag { background: #F2F94A; color: #06512D; font-weight: 800; font-size: 12px; letter-spacing: 1px; padding: 3px 9px; border-radius: 6px; }
+.de27-strip a.de27-go { background: #F2F94A; color: #06512D; font-weight: 800; font-size: 13px; padding: 6px 14px; border-radius: 8px; text-decoration: none; white-space: nowrap; }
+.de27-strip button { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; opacity: .8; }
+@media (max-width: 700px) { .de27-strip { margin: -24px -18px 18px; } }
+@media (max-width: 640px) { .de27-strip { margin: -18px -16px 16px; } }
+@media (max-width: 600px) { .de27-strip { gap: 8px; font-size: 13px; padding: 8px 40px 8px 12px; } .de27-strip .de27-tag, .de27-strip s, .de27-strip .de27-end { display: none; } }
+
+.de27-ov { position: fixed; inset: 0; z-index: 95; background: rgba(8,20,14,.62); display: flex; align-items: center; justify-content: center; padding: 16px; animation: promoIn .25s ease; }
+.de27-pop { position: relative; width: 100%; max-width: 440px; max-height: 94vh; overflow: auto; border-radius: 24px; color: #fff;
+  background: radial-gradient(120% 140% at 20% 0%, #1DBF6C 0%, #13A85C 40%, #06683A 100%); font-size: 15px; line-height: 1.4; font-weight: 500;
+  padding: 28px 26px 22px; box-shadow: 0 30px 80px rgba(0,0,0,.4); animation: de27u .3s ease; }
+@keyframes de27u { from { transform: translateY(16px); } to { transform: none; } }
+.de27-pop::before { content: ""; position: absolute; z-index: 0; width: 320px; height: 320px; right: -200px; top: -190px; border: 26px solid #F2F94A; border-radius: 50%; pointer-events: none; }
+.de27-pop > * { position: relative; z-index: 1; }
+.de27-pop > .de27-x { position: absolute; right: 12px; top: 10px; background: rgba(0,0,0,.18); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 2; }
+.de27-tagp { display: inline-block; background: #F2F94A; color: #06512D; font-weight: 800; font-size: 12px; letter-spacing: 1.2px; padding: 5px 11px; border-radius: 7px; text-transform: uppercase; }
+.de27-h, .de27-list i, .de27-price strong { font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif; font-weight: 400; }
+.de27-h { text-transform: uppercase; font-size: 44px; line-height: 1; margin: 12px 0 14px; color: #fff; letter-spacing: 0; }
+.de27-h span { color: #F2F94A; }
+.de27-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.de27-list li { display: flex; align-items: center; gap: 12px; font-weight: 700; margin: 0 0 9px; }
+.de27-list i { font-style: normal; flex: none; width: 36px; height: 36px; border-radius: 9px; background: #fff; color: #06683A; display: grid; place-items: center; font-size: 17px; }
+.de27-card { background: #fff; color: #0E1630; border-radius: 18px; padding: 16px 18px; }
+.de27-price { display: flex; align-items: baseline; gap: 10px; }
+.de27-price s { color: #7a8296; font-weight: 700; text-decoration-color: #E5484D; text-decoration-thickness: 3px; }
+.de27-price strong { font-size: 46px; color: #06683A; line-height: 1; }
+.de27-code { display: flex; margin: 10px 0; }
+.de27-code span { flex: 1; border: 2px dashed #06683A; border-right: 0; border-radius: 10px 0 0 10px; background: #F2FBE3; color: #06512D; font-weight: 800; letter-spacing: 3px; font-size: 20px; text-align: center; padding: 9px; }
+.de27-code button { border: 0; background: #06683A; color: #fff; font-weight: 800; font-size: 13px; border-radius: 0 10px 10px 0; padding: 0 14px; cursor: pointer; min-width: 100px; }
+.de27-buy { display: block; text-align: center; background: #0E1630; color: #F2F94A; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; border-radius: 11px; padding: 13px; }
+.de27-ends { text-align: center; color: #E5484D; font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; margin-top: 9px; }
+.de27-no { display: block; margin: 12px auto 0; background: none; border: 0; color: rgba(255,255,255,.85); font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+.de27-banner { display: block; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(6,104,58,.18); }
+.de27-banner img { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) { .de27-banner { max-width: 440px; margin-inline: auto; } }

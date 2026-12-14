@@ -38,6 +38,10 @@ export function CheckoutForm({ plan, test, initialCoupon }: { plan: { slug: stri
     setMsg({ kind: 'ok', text: `Coupon applied · ${inr(q.discount)} off` });
   });
 
+  // A code that came with the link (e.g. ?coupon=CET27) is applied straight away, so the price shown is the offer price.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialCoupon) apply(); }, []);
+
   const pay = () => start(async () => {
     setMsg(null);
     track('AddPaymentInfo', { content_ids: [plan.slug], content_name: plan.name, value: total / 100, currency: 'INR', payment_method: method });

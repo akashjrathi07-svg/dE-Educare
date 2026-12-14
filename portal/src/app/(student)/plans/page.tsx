@@ -3,12 +3,15 @@ import { requireUser } from '@/lib/server/auth';
 import { sql } from '@/lib/server/db';
 import { activeCourseIds } from '@/lib/server/access';
 import { rupees } from '@/lib/server/shell';
+import { showCet27 } from '@/lib/server/offers';
+import { Cet27Banner } from '@/components/cet27-offer';
 
 export const metadata = { title: 'Plans' };
 
 export default async function Plans() {
   const u = await requireUser('/plans');
-  const owned = new Set(await activeCourseIds(u.id));
+  const [ownedIds, cet27] = await Promise.all([activeCourseIds(u.id), showCet27(u).catch(() => false)]);
+  const owned = new Set(ownedIds);
   const plans = await sql`
     select c.*, e.name as exam from courses c left join exams e on e.id = c.exam_id
     where c.status = 'live' and c.price_paise > 0 and (e.exam_group = ${u.exam_group} or e.id is null) order by c.sort`;
@@ -18,6 +21,7 @@ export default async function Plans() {
         <h1 className="h1">Choose your plan</h1>
         <div className="sub">Valid till your exam date. Prices include GST. Unlocks instantly on web and app.</div>
       </div>
+      {cet27 && <Cet27Banner />}
       {plans.length ? (
         <div className="grid" style={{ '--min': '260px', '--gap': '14px' } as React.CSSProperties}>
           {plans.map(p => (
