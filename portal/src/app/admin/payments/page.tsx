@@ -5,10 +5,10 @@ import { razorpayConfigured } from '@/lib/server/payments';
 import { rupees } from '@/lib/server/shell';
 import { Head } from '../ui';
 import { CheckAll, OrderActions } from './payments-client';
+import { TABS, filterQuery, paymentRows, readFilters, statusText, tabCounts } from './query';
 
 export const metadata = { title: 'Payments' };
 
-const TABS = [['stuck', 'Needs a look'], ['paid', 'Paid'], ['all', 'All']] as const;
 const when = (d: Date) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
 /** How a paid order was confirmed. */
@@ -26,33 +26,26 @@ function via(gateway: string, raw: Record<string, unknown> | null) {
  * Every checkout, and whether it unlocked. "Needs a look": not confirmed, and the student has no access to
  * that plan from any other order. Unconfirmed checkouts are also checked on their own when the student opens the portal.
  */
-export default async function Payments({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
+export default async function Payments({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff('payments');
   const sp = await searchParams;
-  const tab = TABS.some(t => t[0] === sp.tab) ? sp.tab! : 'stuck';
-  const q = (sp.q ?? '').trim();
-  const digits = q.replace(/\D/g, '');
-  const stuck = sql`o.status in ('created', 'failed') and o.gateway = 'razorpay'
-    and not exists (select 1 from entitlements e where e.user_id = o.user_id and e.course_id = o.course_id and (e.ends_at is null or e.ends_at > now()))`;
-  const [rows, [n], [hook]] = await Promise.all([
-    sql`
-      select o.id, o.created_at, o.paid_at, o.status, o.gateway, o.amount_paise, o.invoice_no, o.checked_at, coalesce(c.name, o.course_name, 'Deleted course') as plan, u.id as user_id, u.name, u.phone,
-        (select p.raw from payments p where p.order_id = o.id order by p.verified_at limit 1) as raw,
-        exists (select 1 from entitlements e where e.user_id = o.user_id and e.course_id = o.course_id and (e.ends_at is null or e.ends_at > now())) as has_access
-      from orders o left join courses c on c.id = o.course_id join users u on u.id = o.user_id
-      where o.created_at > now() - interval '120 days'
-        ${tab === 'stuck' ? sql`and ${stuck}` : tab === 'paid' ? sql`and o.status = 'paid'` : sql``}
-        ${q ? sql`and (u.name ilike ${'%' + q + '%'} ${digits.length >= 4 ? sql`or u.phone like ${'%' + digits + '%'}` : sql``} or o.invoice_no ilike ${'%' + q + '%'})` : sql``}
-      order by o.created_at desc limit 300`,
-    sql`select count(*) filter (where ${stuck})::int as stuck, count(*) filter (where o.status = 'paid')::int as paid, count(*)::int as all
-        from orders o where o.created_at > now() - interval '120 days'`,
+  const f = readFilters(sp);
+  const tab = f.tab;
+  const [rows, n, [hook], plans] = await Promise.all([
+    paymentRows(f, 300),
+    tabCounts(f),
     sql`select count(*)::int as n, max(verified_at) as last from payments where raw ? 'event'`,
+    sql`select id, name from courses order by sort`,
   ]);
+  const [all] = await sql`select count(*) filter (where o.status in ('created', 'failed') and o.gateway = 'razorpay'
+      and not exists (select 1 from entitlements e where e.user_id = o.user_id and e.course_id = o.course_id and (e.ends_at is null or e.ends_at > now())))::int as stuck
+    from orders o where o.created_at > now() - interval '120 days'`;
+  const filtered = !!(f.q || f.plan || f.from || f.to || f.exclude);
   const webhookSet = !!process.env.RAZORPAY_WEBHOOK_SECRET;
   return (
     <>
       <Head title="Payments" sub="Every checkout and whether the plan unlocked. Unconfirmed ones are checked with Razorpay automatically when the student opens the portal.">
-        <CheckAll n={n.stuck} />
+        <CheckAll n={all.stuck} />
       </Head>
 
       <div className="grid" style={{ '--min': '220px', '--gap': '10px' } as React.CSSProperties}>
@@ -61,7 +54,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
           <div className="eyebrow">Razorpay webhook</div>
           <b style={{ color: webhookSet && hook.n ? 'var(--ok)' : 'var(--bad)' }}>{!webhookSet ? '✗ Not set up' : hook.n ? `✓ Working · last ${when(hook.last)}` : '… Set up, nothing received yet'}</b>
         </div>
-        <div className="card" style={{ padding: 14 }}><div className="eyebrow">Needs a look</div><b style={{ color: n.stuck ? 'var(--bad)' : 'var(--ok)' }}>{n.stuck ? `${n.stuck} not confirmed` : 'Nothing stuck'}</b></div>
+        <div className="card" style={{ padding: 14 }}><div className="eyebrow">Needs a look</div><b style={{ color: all.stuck ? 'var(--bad)' : 'var(--ok)' }}>{all.stuck ? `${all.stuck} not confirmed` : 'Nothing stuck'}</b></div>
       </div>
       {!(webhookSet && hook.n) && (
         <details className="note">
@@ -75,16 +68,31 @@ export default async function Payments({ searchParams }: { searchParams: Promise
         </details>
       )}
 
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <nav className="seg" aria-label="Status">
-          {TABS.map(([id, l]) => <Link key={id} href={`/admin/payments?tab=${id}`} aria-current={tab === id}>{l} · {n[id]}</Link>)}
-        </nav>
-        <form className="row" style={{ flexWrap: 'nowrap' }}>
-          <input type="hidden" name="tab" value={tab} />
-          <input className="input" name="q" defaultValue={q} placeholder="Name, mobile or invoice" style={{ minWidth: 220 }} />
-          <button className="btn chip md">Search</button>
-        </form>
-      </div>
+      <nav className="seg" aria-label="Status">
+        {TABS.map(([id, l]) => <Link key={id} href={`/admin/payments?${filterQuery({ ...f, tab: id })}`} aria-current={tab === id}>{l} · {n[id]}</Link>)}
+      </nav>
+      <form className="card" style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, alignItems: 'end' }}>
+        <input type="hidden" name="tab" value={tab} />
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Search
+          <input className="input" name="q" defaultValue={f.q} placeholder="Name, mobile or invoice" /></label>
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Plan
+          <select className="input" name="plan" defaultValue={f.plan}>
+            <option value="">All plans</option>
+            {plans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>From
+          <input className="input" type="date" name="from" defaultValue={f.from} /></label>
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>To
+          <input className="input" type="date" name="to" defaultValue={f.to} /></label>
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Leave out
+          <input className="input" name="exclude" defaultValue={f.exclude} placeholder="Names or mobiles, comma separated" /></label>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn chip md">Apply</button>
+          {filtered && <Link className="btn ghost md" href={`/admin/payments?tab=${tab}`}>Clear</Link>}
+          <a className="btn ghost md" href={`/admin/payments/export?${filterQuery(f)}`} download>⬇ Excel</a>
+        </div>
+      </form>
+      <div className="muted" style={{ fontSize: 13 }}>{rows.length === 300 ? 'Showing the latest 300; the Excel has them all.' : `${rows.length} shown${!f.from ? ' · last 120 days unless you pick dates' : ''}`}</div>
       {tab === 'stuck' && rows.length > 0 && <div className="note">Many of these are students who opened checkout and left without paying. <b>Check</b> asks Razorpay; only real payments unlock.</div>}
       {rows.length === 0 && <div className="card empty">{tab === 'stuck' ? 'Nothing stuck: every paid checkout has unlocked.' : 'No payments here.'}</div>}
       <div className="stack" style={{ '--gap': '8px' } as React.CSSProperties}>
@@ -101,7 +109,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
               </div>
               <div className="stack" style={{ '--gap': '2px', fontSize: 13 } as React.CSSProperties}>
                 {paid ? <span className="tag ok" style={{ alignSelf: 'flex-start' }}>Paid · unlocked</span>
-                  : <span className={'tag ' + (r.has_access ? '' : 'bad')} style={{ alignSelf: 'flex-start' }}>{r.has_access ? 'Left checkout · no money taken' : 'Not confirmed'}</span>}
+                  : <span className={'tag ' + (r.has_access ? '' : 'bad')} style={{ alignSelf: 'flex-start' }}>{r.has_access ? 'Left checkout · no money taken' : statusText(r as never)}</span>}
                 <span className="muted">{paid ? `${via(r.gateway, r.raw)}${r.invoice_no ? ' · ' + r.invoice_no : ''}` : r.has_access ? 'They already have this plan from their paid order' : r.checked_at ? `Razorpay checked ${when(r.checked_at)}` : 'Not checked yet'}</span>
               </div>
               {!paid && !r.has_access && <OrderActions id={r.id} admin={me.role === 'admin'} />}
