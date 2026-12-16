@@ -94,7 +94,7 @@ export async function savePromo(p: PromoInput) {
   const startsAt = at(p.startsAt), endsAt = p.endsAt ? new Date(p.endsAt + 'T23:59:59+05:30') : null;
   if (startsAt && endsAt && endsAt <= startsAt) return { ok: false, message: 'The end date must be after the start date.' };
   const audience = sql.json(cleanAudience(p.audience) as never);
-  const image = /^\/media\/[0-9a-f-]{36}$/i.test(p.image ?? '') ? p.image : null;
+  const image = /^\/(media\/[0-9a-f-]{36}|offers\/[a-z0-9-]+\.(webp|png|jpe?g))$/i.test(p.image ?? '') ? p.image : null;
   if (p.id && UUID.test(p.id)) {
     await sql`update promos set kind = ${p.kind}, title = ${title}, body = ${body}, cta = ${cta}, url = ${url}, places = ${places},
       audience = ${audience}, starts_at = ${startsAt}, ends_at = ${endsAt}, active = ${p.active}, image_url = ${image} where id = ${p.id}`;

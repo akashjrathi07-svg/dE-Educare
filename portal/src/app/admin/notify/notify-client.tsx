@@ -181,7 +181,7 @@ export function PromoPanel({ exams, courses, promos }: { exams: Ref[]; courses: 
           {promos.map(p => (
             <div key={p.id} className="tr">
               <span><span className={'tag ' + (p.running ? 'ok' : '')}>{p.kind === 'popup' ? 'Pop-up' : 'Banner'}</span></span>
-              <span className="stack" style={{ '--gap': '1px' } as React.CSSProperties}>{p.image && <img src={p.image} alt="" style={{ width: 96, borderRadius: 6, aspectRatio: p.kind === 'popup' ? '16 / 9' : '4 / 1', objectFit: 'cover' }} />}<b>{p.title}</b><span className="s">{p.cta} → {p.url}{p.endsAt ? ` · till ${p.endsAt}` : ''}</span></span>
+              <span className="stack" style={{ '--gap': '1px' } as React.CSSProperties}>{p.image && <img src={p.image} alt="" style={{ width: 96, borderRadius: 6 }} />}<b>{p.title}</b><span className="s">{p.cta} → {p.url}{p.endsAt ? ` · till ${p.endsAt}` : ''}</span></span>
               <span className="s">{p.places.map(x => PLACES[x] ?? x).join(', ')}</span>
               <span className="s">{describe(p.audience, exams, courses)}</span>
               <span className="mono">{p.views}</span>
@@ -249,12 +249,12 @@ function PromoImage({ kind, value, onChange }: { kind: 'banner' | 'popup'; value
   };
   const want = size.w / size.h;
   return (
-    <Field label="Image (optional)" hint={`Best size: ${size.w} × ${size.h} px (${kind === 'banner' ? '4:1, a wide strip' : '16:9'}). PNG, JPEG or WebP, under 2 MB. Keep text and faces in the middle; the edges may be trimmed on phones.`}>
+    <Field label="Image (optional)" hint={`Best size: ${size.w} × ${size.h} px (${kind === 'banner' ? '4:1, a wide strip' : '16:9'}). PNG, JPEG or WebP, under 2 MB. Other shapes are shown whole (never cropped), e.g. a 1920 × 600 banner or an 800 × 1000 pop-up.`}>
       <div className="stack" style={{ '--gap': '8px' } as React.CSSProperties}>
         {value ? (
           <>
-            <img src={value} alt="" style={{ width: '100%', aspectRatio: size.ratio, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line)' }}
-              onLoad={e => { const i = e.currentTarget; setDims(`${i.naturalWidth} × ${i.naturalHeight}` + (Math.abs(i.naturalWidth / i.naturalHeight - want) > 0.08 ? ' · not the suggested shape, so it is trimmed to fit' : ' · good fit')); }} />
+            <img src={value} alt="" style={{ width: '100%', borderRadius: 10, border: '1px solid var(--line)' }}
+              onLoad={e => { const i = e.currentTarget; setDims(`${i.naturalWidth} × ${i.naturalHeight}` + (Math.abs(i.naturalWidth / i.naturalHeight - want) > 0.08 ? ' · a different shape from the suggestion, shown whole' : ' · good fit')); }} />
             {dims && <span className="note" style={{ margin: 0 }}>Your image: {dims}</span>}
             <div className="row" style={{ gap: 8 }}>
               <label className="btn ghost sm" style={{ cursor: 'pointer' }}>Replace<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} /></label>

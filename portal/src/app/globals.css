@@ -578,13 +578,14 @@ button.tr:hover, a.tr:hover { background: var(--sunk); color: var(--ink); }
 
 /* Promo images */
 .promo-banner.has-img { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; gap: 0; }
-.promo-banner__img img { display: block; width: 100%; object-fit: cover; }
+.promo-banner__img img { display: block; width: 100%; height: auto; }
 .promo-banner__row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .promo-banner:not(.has-img) .promo-banner__row { flex: 1 1 auto; }
 .promo-banner.has-img .promo-banner__row { padding: 14px 44px 14px 18px; }
 .promo-banner.has-img .promo-x { background: rgba(0,0,0,.45); color: #fff; }
 .promo-pop__card.has-img { padding-top: 0; overflow: hidden; }
-.promo-pop__img { display: block; width: calc(100% + 44px); margin: 0 -22px 4px; object-fit: cover; }
+.promo-pop__img { display: block; width: calc(100% + 44px); height: auto; max-height: 62vh; object-fit: contain; margin: 0 -22px 4px; background: #0b6b3a; }
+.promo-pop__card { max-height: 94vh; overflow-y: auto; }
 .promo-pop__card.has-img .promo-x { background: rgba(0,0,0,.45); color: #fff; z-index: 1; }
 .promo-preview { padding: 12px; border-radius: 14px; background: var(--sunk); border: 1px dashed var(--line); }
 .promo-preview .promo-pop__card { width: 100%; box-shadow: none; }

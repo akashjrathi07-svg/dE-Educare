@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 
 export type Promo = { id: string; kind: 'banner' | 'popup'; title: string; body: string; cta: string; url: string; places: string[]; image?: string };
 
-/** Recommended image sizes (shown in Admin): banner 1200 × 300 (4:1), pop-up 1080 × 608 (16:9). */
+/** Recommended image sizes (shown in Admin): banner 1200 × 300 (4:1), pop-up 1080 × 608 (16:9). Any shape is shown whole, never cropped. */
 export const PROMO_IMAGE = { banner: { w: 1200, h: 300, ratio: '4 / 1' }, popup: { w: 1080, h: 608, ratio: '16 / 9' } } as const;
 
 /** One banner, as students see it (also used for the admin preview). */
 export function BannerView({ p, onClick, onClose }: { p: Pick<Promo, 'title' | 'body' | 'cta' | 'url' | 'image'>; onClick?: () => void; onClose?: () => void }) {
   return (
     <div className={'promo-banner' + (p.image ? ' has-img' : '')} role="region" aria-label={p.title}>
-      {p.image && <a href={p.url} onClick={onClick} className="promo-banner__img"><img src={p.image} alt={p.title} style={{ aspectRatio: PROMO_IMAGE.banner.ratio }} /></a>}
+      {p.image && <a href={p.url} onClick={onClick} className="promo-banner__img"><img src={p.image} alt={p.title} /></a>}
       <div className="promo-banner__row">
         <div className="promo-banner__text"><b>{p.title}</b>{p.body && <span>{p.body}</span>}</div>
         <a className="btn white sm" href={p.url} onClick={onClick}>{p.cta}</a>
@@ -26,7 +26,7 @@ export function PopupCard({ p, onClick, onClose }: { p: Pick<Promo, 'id' | 'titl
   return (
     <div className={'promo-pop__card' + (p.image ? ' has-img' : '')}>
       {onClose && <button type="button" className="promo-x" aria-label="Close" onClick={onClose}>×</button>}
-      {p.image && <a href={p.url} onClick={onClick}><img className="promo-pop__img" src={p.image} alt={p.title} style={{ aspectRatio: PROMO_IMAGE.popup.ratio }} /></a>}
+      {p.image && <a href={p.url} onClick={onClick}><img className="promo-pop__img" src={p.image} alt={p.title} /></a>}
       <h2 id={'pp-' + p.id}>{p.title}</h2>
       {p.body && <p>{p.body}</p>}
       <div className="row" style={{ gap: 8 }}>
