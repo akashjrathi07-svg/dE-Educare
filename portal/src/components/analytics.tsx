@@ -34,7 +34,11 @@ function loadGtm(id: string, userId: string) {
   document.head.appendChild(s);
 }
 
-/** Google Analytics 4 (gtag.js), one or more measurement IDs (comma-separated). Shares the dataLayer with Tag Manager. */
+/**
+ * Google Analytics 4 (gtag.js), one or more measurement IDs (comma-separated). Shares the dataLayer with Tag Manager.
+ * The root layout normally writes the gtag snippet into <head> already (needed for Search Console verification);
+ * this is only a fallback for when it did not run.
+ */
 function loadGa(ids: string, userId: string) {
   const list = ids.split(',');
   const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
