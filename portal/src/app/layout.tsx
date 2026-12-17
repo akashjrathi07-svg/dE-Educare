@@ -33,8 +33,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pixel = tracked ? PIXEL_ID : '';
   const ga = tracked ? GA_ID : '';
   const gtm = tracked ? GTM_ID : '';
+  const gaIds = ga ? ga.split(',') : [];
+  // Google Analytics is written into the page's <head> by the server (not added later by the browser), because
+  // Search Console's "Google Analytics" ownership check only accepts the gtag snippet in the <head> of the home page.
+  const gaConfig = user?.id ? `,{user_id:${JSON.stringify(user.id).replace(/</g, "\\u003c")}}` : '';
+  const gaInline = gaIds.length
+    ? `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${gaIds.map(id => `gtag('config','${id}'${gaConfig});`).join('')}`
+    : '';
   return (
     <html lang="en" data-theme={user?.theme ?? 'light'} className={`${manrope.variable} ${plexMono.variable}`}>
+      <head>
+        {gaIds.length > 0 && <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaIds[0]}`} />}
+        {gaInline && <script id="ga-init" dangerouslySetInnerHTML={{ __html: gaInline }} />}
+      </head>
       <body>
         {gtm && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${gtm}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} /></noscript>}
         {(pixel || ga || gtm) && <Analytics pixelId={pixel} gaId={ga} gtmId={gtm} userId={user?.id ?? ''} />}
