@@ -22,6 +22,7 @@ function de_buildable_pages() {
 		'omet'           => array( 'OMET Mock Tests: SNAP, NMAT, XAT, CMAT', 'de_page_omet' ),
 		'free-resources' => array( 'Free CAT, MBA-CET and SNAP tests and resources', 'de_page_free' ),
 		'contact'        => array( 'Contact', 'de_page_contact' ),
+		'mba-cet-hackathon' => array( 'MBA-CET Hackathon 2027', 'de_page_hackathon' ),
 	);
 }
 
