@@ -58,3 +58,27 @@ export async function saveHkSettings(level: number, tests: Record<string, string
   done();
   return { ok: true, message: 'Hackathon settings saved.' };
 }
+
+/** Team follow-up on one registration: contacted, added to the group, notes. */
+export async function setFollowUp(id: string, f: { contacted?: boolean; group?: boolean; notes?: string }) {
+  await staffOrThrow('hackathon');
+  if (!UUID.test(id)) return { ok: false, message: 'Not found.' };
+  if (f.contacted === true) await sql`update hk_registrations set contacted_at = now() where id = ${id}`;
+  if (f.contacted === false) await sql`update hk_registrations set contacted_at = null, group_at = null where id = ${id}`;
+  if (f.group === true) await sql`update hk_registrations set group_at = now(), contacted_at = coalesce(contacted_at, now()) where id = ${id}`;
+  if (f.group === false) await sql`update hk_registrations set group_at = null where id = ${id}`;
+  if (f.notes !== undefined) await sql`update hk_registrations set notes = ${f.notes.trim().slice(0, 500) || null} where id = ${id}`;
+  done();
+  return { ok: true, message: f.group ? 'Marked as added to the group.' : f.contacted ? 'Marked as contacted.' : 'Saved.' };
+}
+
+/** The WhatsApp group link registered students see in the portal. */
+export async function saveGroupLink(url: string) {
+  const me = await staffOrThrow('hackathon');
+  const u = url.trim();
+  if (u && !/^https:\/\/(chat\.whatsapp\.com|wa\.me|(www\.)?instagram\.com|t\.me)\//.test(u)) return { ok: false, message: 'Paste a WhatsApp group (chat.whatsapp.com), Instagram or Telegram link.' };
+  await sql`insert into app_settings (key, value, updated_by) values ('hk_group', ${u}, ${me.id})
+    on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`;
+  done();
+  return { ok: true, message: u ? 'Group link saved. Registered students see a Join button in the portal.' : 'Group link removed.' };
+}

@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { loginAction, type LoginState } from './actions';
 
-export function LoginForm({ next, signup }: { next: string; signup: boolean }) {
+export function LoginForm({ next, signup, phone }: { next: string; signup: boolean; phone?: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, { step: 'phone', next });
   const otp = state.step === 'otp';
   const wa = state.channel === 'whatsapp';
@@ -26,7 +26,7 @@ export function LoginForm({ next, signup }: { next: string; signup: boolean }) {
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <span className="input lg" style={{ width: 'auto', fontWeight: 800 }}>+91</span>
             <label className="sr" htmlFor="phone">Mobile number</label>
-            <input id="phone" name="phone" className="input lg" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" defaultValue={state.phone?.replace('+91', '') ?? ''} required maxLength={14} autoFocus />
+            <input id="phone" name="phone" className="input lg" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" defaultValue={state.phone?.replace('+91', '') ?? phone ?? ''} required maxLength={14} autoFocus />
           </div>
           <button className="btn lg block" disabled={pending}>{pending ? 'Sending…' : 'Send OTP'}</button>
           <p className="note">We’ll send a 6-digit code on WhatsApp (or by SMS). By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>

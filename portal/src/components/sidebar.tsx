@@ -9,7 +9,7 @@ import { COACHING, COACHING_PATHS } from '@/lib/features';
 type Data = Awaited<ReturnType<typeof shellData>>;
 
 const NAV: [href: string, mark: string, label: string, short: string][] = [
-  ['/', 'HM', 'Dashboard', 'Home'], ['/tests', 'TS', 'Tests', 'Tests'], ['/results', 'RS', 'Results', 'Results'], ['/live', 'LV', 'Live classes', 'Live'],
+  ['/', 'HM', 'Dashboard', 'Home'], ['/tests', 'TS', 'Tests', 'Tests'], ['/hackathon', 'HK', 'CET Hackathon', 'Hackathon'], ['/results', 'RS', 'Results', 'Results'], ['/live', 'LV', 'Live classes', 'Live'],
   ['/planner', 'PL', 'Study planner', 'Planner'], ['/library', 'LB', 'Library', 'Library'], ['/doubts', 'DS', 'Doubt solver', 'Doubts'],
   ['/community', 'CM', 'Community', 'Community'], ['/profile', 'PR', 'Profile & rewards', 'Profile'],
 ].filter(([href]) => COACHING || !COACHING_PATHS.includes(href)) as typeof NAV;

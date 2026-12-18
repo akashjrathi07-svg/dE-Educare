@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useAction, useToast } from '../ui';
-import { saveCollege, saveHkSettings, setCollegeActive, setStudentCollege } from './actions';
+import { saveCollege, saveGroupLink, saveHkSettings, setCollegeActive, setFollowUp, setStudentCollege } from './actions';
 
 const ROUNDS = [['r1', 'Level 1 · College round'], ['r2', 'Level 2 · Mega mock'], ['r3', 'Level 3 · All-India mock 1'], ['r4', 'Level 3 · All-India mock 2']] as const;
 
@@ -145,6 +145,42 @@ export function Settings({ level, tests, options }: { level: number; tests: Reco
         </div>
       </div>
       <div><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save set-up'}</button></div>
+    </form>
+  );
+}
+
+/** WhatsApp chat, Contacted / Added to group switches and a note for one registration. */
+export function FollowUp({ id, phone, name, contacted, group, notes }: { id: string; phone: string; name: string; contacted: boolean; group: boolean; notes: string }) {
+  const { busy, run } = useAction();
+  const [note, setNote] = useState(notes);
+  const first = name.split(' ')[0];
+  const msg = `Hi ${first}, this is De Educare. Thanks for registering for the MBA-CET Hackathon 2027! Join our hackathon group for round dates, reminders and results:`;
+  return (
+    <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <a className="btn chip sm" style={{ background: '#1F9D55', color: '#fff' }} href={`https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"
+          onClick={() => { if (!contacted) run(() => setFollowUp(id, { contacted: true })); }}>WhatsApp</a>
+        <button type="button" className="btn chip sm" aria-pressed={contacted} disabled={busy} onClick={() => run(() => setFollowUp(id, { contacted: !contacted }))}>{contacted ? '✓ Contacted' : 'Contacted?'}</button>
+        <button type="button" className="btn chip sm" aria-pressed={group} disabled={busy} onClick={() => run(() => setFollowUp(id, { group: !group }))}>{group ? '✓ In group' : 'Added to group?'}</button>
+      </div>
+      <input className="input" style={{ fontSize: 12, padding: '5px 8px' }} placeholder="Note (e.g. Instagram: @handle)" value={note} maxLength={500}
+        onChange={e => setNote(e.target.value)} onBlur={() => note !== notes && run(() => setFollowUp(id, { notes: note }))} />
+    </div>
+  );
+}
+
+/** The group link shown to registered students in the portal. */
+export function GroupLink({ value }: { value: string }) {
+  const { busy, run } = useAction();
+  const [v, setV] = useState(value);
+  return (
+    <form className="card row" style={{ padding: 16, gap: 10, alignItems: 'end' }} onSubmit={e => { e.preventDefault(); run(() => saveGroupLink(v)); }}>
+      <label className="stack" style={{ '--gap': '4px', fontSize: 13, flex: '1 1 320px' } as React.CSSProperties}>
+        <b>Hackathon group link</b>
+        <span className="muted">Registered students see a “Join the hackathon WhatsApp group” button on their Hackathon page in the portal.</span>
+        <input className="input" value={v} onChange={e => setV(e.target.value)} placeholder="https://chat.whatsapp.com/…" />
+      </label>
+      <button className="btn" disabled={busy}>Save link</button>
     </form>
   );
 }

@@ -4,7 +4,7 @@ import { LoginForm } from './login-form';
 
 export const metadata = { title: 'Sign in' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; phone?: string }> }) {
   const sp = await searchParams;
   const user = await currentUser();
   if (user) redirect(user.onboarded ? sp.next || '/' : '/onboarding');
@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {perks.map(p => <div key={p} className="row" style={{ fontSize: 14, fontWeight: 600, flexWrap: 'nowrap' }}><span style={{ color: '#FFC44D' }}>✓</span>{p}</div>)}
           </div>
         </div>
-        <LoginForm next={sp.next ?? '/'} signup={sp.mode === 'signup'} />
+        <LoginForm next={sp.next ?? '/'} signup={sp.mode === 'signup'} phone={/^[6-9]\d{9}$/.test(sp.phone ?? '') ? sp.phone : undefined} />
       </div>
     </main>
   );

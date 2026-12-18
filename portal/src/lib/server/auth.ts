@@ -19,7 +19,7 @@ export type Role = 'student' | 'faculty' | 'content' | 'support' | 'admin' | 'me
 export type User = {
   id: string; phone: string; de_id: string; name: string | null; email: string | null; city: string | null; role: Role;
   exam_group: 'mba' | 'upsc' | 'bank' | 'ug'; target_exam: string | null; target_year: number | null; target_percentile: number | null;
-  theme: 'light' | 'dark'; guru_credits: number; onboarded: boolean; created_at: Date;
+  theme: 'light' | 'dark'; guru_credits: number; onboarded: boolean; created_at: Date; phone_verified_at?: Date | null;
 };
 
 const hash = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
@@ -123,6 +123,12 @@ export async function verifyOtp(phoneInput: string, code: string, opts: { app?: 
     isNew = true;
     [user] = await createUser(phone);
   }
+  if (!user.phone_verified_at) {
+    // First OTP on an account made without one (e.g. from the hackathon form): the number is now proven,
+    // so any session opened before it is signed out.
+    await sql`delete from sessions where user_id = ${user.id}`;
+    await sql`update users set phone_verified_at = now() where id = ${user.id}`;
+  }
   const token = await createSession(user.id, !opts.app);
   return { ok: true, user, isNew, token };
 }
@@ -142,14 +148,14 @@ export async function createUser(phone: string, role: Role = 'student') {
   }
 }
 
-async function createSession(userId: string, setCookie = true) {
+export async function createSession(userId: string, setCookie = true, days = SESSION_DAYS) {
   const token = crypto.randomBytes(32).toString('base64url');
   const ua = (await headers()).get('user-agent')?.slice(0, 200) ?? null;
-  await sql`insert into sessions (user_id, token_hash, expires_at, user_agent) values (${userId}, ${hash(token)}, now() + ${SESSION_DAYS + ' days'}::interval, ${ua})`;
+  await sql`insert into sessions (user_id, token_hash, expires_at, user_agent) values (${userId}, ${hash(token)}, now() + ${days + ' days'}::interval, ${ua})`;
   if (!setCookie) return token;
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/',
-    maxAge: SESSION_DAYS * 86400,
+    maxAge: days * 86400,
     // e.g. ".deeducare.com" so the website can see the student is signed in.
     domain: process.env.COOKIE_DOMAIN || undefined,
   });

@@ -1,6 +1,8 @@
 import 'server-only';
 import { z } from 'zod';
+import crypto from 'node:crypto';
 import { sql } from './db';
+import { createUser } from './auth';
 
 /** The four hackathon mocks, in order. Admin picks which test is each. */
 export const HK_ROUNDS = [
@@ -54,7 +56,9 @@ const Input = z.object({
  * Saves a website registration. One per mobile number: registering again updates the details
  * but keeps the first sign-up date and level. The college comes from its code when the code is a partner college.
  */
-export async function hkRegister(raw: unknown): Promise<{ ok: true; again: boolean; college: string } | { ok: false; error: string }> {
+export type HkResult = { ok: true; again: boolean; college: string; next: string; newAccount: boolean } | { ok: false; error: string };
+
+export async function hkRegister(raw: unknown): Promise<HkResult> {
   const p = Input.safeParse(raw);
   if (!p.success) {
     const f = p.error.issues[0]?.path[0];
@@ -77,8 +81,42 @@ export async function hkRegister(raw: unknown): Promise<{ ok: true; again: boole
       degree = excluded.degree, year = excluded.year, cet27 = excluded.cet27, other_exams = excluded.other_exams,
       ref = coalesce(excluded.ref, hk_registrations.ref), updated_at = now()
     returning (xmax <> 0) as again, college_name`;
-  // Fill gaps on an existing portal account with the same number; never overwrite what the student set.
-  await sql`update users set name = coalesce(name, ${d.name}), email = coalesce(email, ${d.email}), target_exam = coalesce(target_exam, 'MBA-CET')
-    where phone = ${phone} and role = 'student'`;
-  return { ok: true, again: !!row.again, college: row.college_name };
+  // Every registration gets a portal account. A new account is signed in straight away with a one-time link;
+  // an existing one signs in with the usual OTP (so nobody can open someone else's account by typing their number).
+  const portal = (process.env.PORTAL_URL || 'https://portal.deeducare.com').replace(/\/$/, '');
+  let [user] = await sql`select id, role from users where phone = ${phone}`;
+  const newAccount = !user;
+  if (!user) [user] = await createUser(phone);
+  await sql`update users set name = coalesce(name, ${d.name}), email = coalesce(email, ${d.email}), target_exam = coalesce(target_exam, 'MBA-CET'),
+      exam_group = case when onboarded then exam_group else 'mba' end, onboarded = true
+    where id = ${user.id} and role = 'student'`;
+  if (newAccount) {
+    const token = crypto.randomBytes(24).toString('base64url');
+    await sql`insert into hk_login_tokens (token_hash, user_id, expires_at)
+      values (${crypto.createHash('sha256').update(token).digest('hex')}, ${user.id}, now() + interval '30 minutes')`;
+    return { ok: true, again: !!row.again, college: row.college_name, next: `${portal}/api/hackathon/enter?t=${token}`, newAccount: true };
+  }
+  return { ok: true, again: !!row.again, college: row.college_name, next: `${portal}/login?next=${encodeURIComponent('/hackathon')}&phone=${d.phone}`, newAccount: false };
+}
+
+/** Uses a one-time sign-in link from the hackathon form. Returns the user id, or null if it is unknown, used or expired. */
+export async function hkUseLoginToken(token: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const [row] = await sql`update hk_login_tokens set used_at = now()
+    where token_hash = ${crypto.createHash('sha256').update(token).digest('hex')} and used_at is null and expires_at > now()
+    returning user_id`;
+  if (!row) return null;
+  // Only accounts whose number is not yet proven by OTP can be opened this way.
+  const [u] = await sql`select id from users where id = ${row.user_id} and phone_verified_at is null and role = 'student'`;
+  return u?.id ?? null;
+}
+
+/** The signed-in student's hackathon registration, the mocks and the group link. */
+export async function hkForUser(phone: string) {
+  const [[reg], { level, tests }, [grp]] = await Promise.all([
+    sql`select * from hk_registrations where phone = ${phone}`,
+    hkSettings(),
+    sql`select value from app_settings where key = 'hk_group'`,
+  ]);
+  return { reg: reg ?? null, level, tests, group: grp?.value || '' };
 }
