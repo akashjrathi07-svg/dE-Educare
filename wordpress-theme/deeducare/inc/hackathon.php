@@ -60,7 +60,27 @@ add_action( 'template_redirect', function () {
 	}
 }, 1 );
 
-/** Registration: the browser posts here; the site forwards it to the portal (server to server, with the lead key). */
+/** Sends a registration to the portal. Returns the portal's reply: ok, next (where to send the student), or error. */
+function de_hk_send( $body ) {
+	$headers = array( 'Content-Type' => 'application/json' );
+	if ( de_setting( 'lead_key' ) ) {
+		$headers['x-lead-key'] = de_setting( 'lead_key' );
+	}
+	$res = wp_remote_post( de_portal( 'api/public/hackathon' ), array( 'timeout' => 12, 'headers' => $headers, 'body' => wp_json_encode( $body ) ) );
+	if ( is_wp_error( $res ) ) {
+		return array( 'ok' => false, 'error' => 'We could not reach the server. Please try again in a minute.', 'status' => 502 );
+	}
+	$out = json_decode( wp_remote_retrieve_body( $res ), true );
+	$out = is_array( $out ) ? $out : array( 'ok' => false, 'error' => 'Please try again.' );
+	$out['status'] = (int) wp_remote_retrieve_response_code( $res ) ?: 500;
+	// Only ever send the student on to the portal.
+	if ( ! empty( $out['next'] ) && 0 !== strpos( $out['next'], untrailingslashit( de_portal() ) . '/' ) ) {
+		$out['next'] = de_portal( 'hackathon' );
+	}
+	return $out;
+}
+
+/** Registration from the page's script (JSON). */
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'deeducare/v1', '/hackathon', array(
 		'methods'             => 'POST',
@@ -68,22 +88,60 @@ add_action( 'rest_api_init', function () {
 		'callback'            => function ( WP_REST_Request $req ) {
 			$in = (array) $req->get_json_params();
 			if ( ! empty( $in['website'] ) ) { // Honeypot.
-				return array( 'ok' => true, 'college' => '' );
+				return array( 'ok' => true, 'college' => '', 'next' => '' );
 			}
 			$keys = array( 'name', 'phone', 'email', 'college_code', 'college_name', 'degree', 'year', 'cet27', 'other_exams', 'consent', 'source', 'ref' );
-			$body = array_intersect_key( $in, array_flip( $keys ) );
-			$headers = array( 'Content-Type' => 'application/json' );
-			if ( de_setting( 'lead_key' ) ) {
-				$headers['x-lead-key'] = de_setting( 'lead_key' );
-			}
-			$res = wp_remote_post( de_portal( 'api/public/hackathon' ), array( 'timeout' => 10, 'headers' => $headers, 'body' => wp_json_encode( $body ) ) );
-			if ( is_wp_error( $res ) ) {
-				return new WP_REST_Response( array( 'ok' => false, 'error' => 'We could not reach the server. Please try again in a minute.' ), 502 );
-			}
-			$out = json_decode( wp_remote_retrieve_body( $res ), true );
-			return new WP_REST_Response( is_array( $out ) ? $out : array( 'ok' => false, 'error' => 'Please try again.' ), (int) wp_remote_retrieve_response_code( $res ) ?: 500 );
+			$out  = de_hk_send( array_intersect_key( $in, array_flip( $keys ) ) );
+			$code = $out['status'];
+			unset( $out['status'] );
+			return new WP_REST_Response( $out, $code );
 		},
 	) );
+} );
+
+/**
+ * The same form posted without the page script (blocked or delayed by an optimiser): field names start with hk_
+ * because WordPress reserves "name", "year" and similar in addresses. Success goes straight to the portal.
+ */
+function de_hk_handle_post() {
+	$f = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- public sign-up form, honeypot below
+	if ( ! empty( $f['website'] ) ) {
+		wp_safe_redirect( de_hk_url() );
+		exit;
+	}
+	$t    = function ( $k ) use ( $f ) { return isset( $f[ $k ] ) && is_string( $f[ $k ] ) ? sanitize_text_field( $f[ $k ] ) : ''; };
+	$code = strtoupper( $t( 'hk_college_code' ) );
+	$body = array(
+		'name'         => $t( 'hk_name' ),
+		'phone'        => $t( 'hk_phone' ),
+		'email'        => $t( 'hk_email' ),
+		'college_code' => preg_match( '/^HK-[A-Z0-9]{2,12}$/', $code ) ? $code : '',
+		'college_name' => $t( 'hk_college_other' ) ?: $t( 'hk_college_text' ),
+		'degree'       => $t( 'hk_degree' ),
+		'year'         => $t( 'hk_year' ),
+		'cet27'        => $t( 'hk_cet27' ) ?: 'Yes',
+		'other_exams'  => array_values( array_map( 'sanitize_text_field', array_filter( (array) ( $f['hk_exams'] ?? array() ), 'is_string' ) ) ),
+		'consent'      => ! empty( $f['hk_consent'] ),
+		'source'       => $t( 'hk_src' ) ?: ( $code ? 'qr' : 'website' ),
+		'ref'          => $t( 'hk_ref' ),
+	);
+	$out = de_hk_send( $body );
+	if ( ! empty( $out['ok'] ) && ! empty( $out['next'] ) ) {
+		wp_redirect( $out['next'] ); // phpcs:ignore WordPress.Security.SafeRedirect -- checked to be the portal in de_hk_send()
+		exit;
+	}
+	$back = add_query_arg( array_filter( array( 'college' => $body['college_code'], 'hk_error' => $out['error'] ?? 'Please try again.' ) ), de_hk_url() );
+	wp_safe_redirect( $back . '#register' );
+	exit;
+}
+add_action( 'admin_post_nopriv_de_hk_register', 'de_hk_handle_post' );
+add_action( 'admin_post_de_hk_register', 'de_hk_handle_post' );
+
+/** The page script, only on the hackathon page. */
+add_action( 'wp_enqueue_scripts', function () {
+	if ( de_hk_is_page() ) {
+		wp_enqueue_script( 'deeducare-hackathon', DE_THEME_URI . '/assets/js/hackathon.js', array(), DE_THEME_VERSION, array( 'in_footer' => true ) );
+	}
 } );
 
 /* ------------------------------------------------------------------ SEO */
@@ -158,3 +216,47 @@ function de_page_hackathon() {
 			'faq'
 		);
 }
+
+/* ------------------------------------------------------------------ Promotion across the site */
+
+/** Promote the hackathon until the all-India rounds are over. */
+function de_hk_promo_on() {
+	return time() < strtotime( '2027-03-01T00:00:00+05:30' ) && ! is_admin() && ! de_hk_is_page();
+}
+
+/** A slim band under the header on every page (below the CET27 banner while that offer runs). */
+add_filter( 'render_block_core/template-part', function ( $html, $block ) {
+	if ( ( $block['attrs']['slug'] ?? '' ) !== 'header' || ! de_hk_promo_on() ) {
+		return $html;
+	}
+	$band = '<a class="de-hk-top" href="' . esc_url( de_hk_url() ) . '">'
+		. '<span class="de-hk-top__tag">FREE</span>'
+		. '<span class="de-hk-top__t"><b>MBA-CET Hackathon 2027</b><span class="de-hk-top__d"> · 3 levels · 4 full CET mocks · mentorship, free test series &amp; scholarships</span></span>'
+		. '<span class="de-hk-top__go">Register free →</span></a>';
+	return $html . $band;
+}, 20, 2 );
+
+/** Floating card (bottom left, above the WhatsApp pill; above the action bar on phones). Hidden for 2 days once closed. */
+add_action( 'wp_footer', function () {
+	if ( ! de_hk_promo_on() ) {
+		return;
+	}
+	?>
+	<div class="de-hk-float" data-hk-float hidden>
+		<a class="de-hk-float__a" href="<?php echo esc_url( de_hk_url() ); ?>">
+			<span class="de-hk-float__i" aria-hidden="true">🏆</span>
+			<span class="de-hk-float__t"><b>Free MBA-CET Hackathon</b><span>4 CET mocks · prizes · scholarships*</span></span>
+			<span class="de-hk-float__go">Join</span>
+		</a>
+		<button type="button" class="de-hk-float__x" aria-label="<?php esc_attr_e( 'Close', 'deeducare' ); ?>" data-hk-float-x>×</button>
+	</div>
+	<script>
+	(function () {
+		var el = document.querySelector('[data-hk-float]'), key = 'de_hk_float_closed';
+		try { var t = +localStorage.getItem(key); if (t && Date.now() - t < 2 * 864e5) return; } catch (e) {}
+		setTimeout(function () { el.hidden = false; }, 2500);
+		el.querySelector('[data-hk-float-x]').addEventListener('click', function () { el.hidden = true; try { localStorage.setItem(key, String(Date.now())); } catch (e) {} });
+	})();
+	</script>
+	<?php
+}, 30 );

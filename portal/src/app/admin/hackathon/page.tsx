@@ -4,7 +4,7 @@ import { sql } from '@/lib/server/db';
 import { HK_ROUNDS, HK_SOURCES, hkLink, hkSettings } from '@/lib/server/hackathon';
 import { Head } from '../ui';
 import { readHkFilters, hkRows, scoreText } from './query';
-import { AddCollege, CollegeRow, MoveCollege, Settings } from './hackathon-client';
+import { AddCollege, CollegeRow, FollowUp, GroupLink, MoveCollege, Settings } from './hackathon-client';
 
 export const metadata = { title: 'CET Hackathon' };
 
@@ -19,7 +19,7 @@ export default async function Hackathon({ searchParams }: { searchParams: Promis
   const f = readHkFilters(sp);
   const [colleges, [tot], settings] = await Promise.all([
     sql`select c.*, (select count(*)::int from hk_registrations r where r.college_code = c.code) as regs from hk_colleges c order by c.active desc, c.name`,
-    sql`select count(*)::int as all, count(*) filter (where college_code is null)::int as others,
+    sql`select count(*)::int as all, count(*) filter (where college_code is null)::int as others, count(*) filter (where group_at is null)::int as nogroup,
         count(*) filter (where created_at >= (now() at time zone 'Asia/Kolkata')::date at time zone 'Asia/Kolkata')::int as today from hk_registrations`,
     hkSettings(),
   ]);
@@ -28,7 +28,7 @@ export default async function Hackathon({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Head title="MBA-CET Hackathon 2027" sub={`${tot.all} registered · ${tot.today} today · ${tot.others} under “Others” · new sign-ups join at Level ${settings.level}`}>
+      <Head title="MBA-CET Hackathon 2027" sub={`${tot.all} registered · ${tot.today} today · ${tot.nogroup} not in the group yet · ${tot.others} under “Others” · new sign-ups join at Level ${settings.level}`}>
         <a className="btn ghost" href="https://deeducare.com/mba-cet-hackathon/" target="_blank" rel="noreferrer">Open the page ↗</a>
         <a className="btn" href={`/admin/hackathon/export?${exportQs}`}>⬇ Excel</a>
       </Head>
@@ -53,6 +53,7 @@ export default async function Hackathon({ searchParams }: { searchParams: Promis
 
       {tab === 'report' && <Report tests={settings.tests} />}
 
+      {tab === 'setup' && <GroupLink value={(await sql`select value from app_settings where key = 'hk_group'`)[0]?.value ?? ''} />}
       {tab === 'setup' && (
         <Settings level={settings.level} tests={settings.tests}
           options={(await sql`select t.id, t.name as title, t.status, coalesce(x.code, '') as exam from tests t join exams x on x.id = t.exam_id
@@ -80,6 +81,8 @@ async function Registrations({ f, colleges, qs }: { f: ReturnType<typeof readHkF
           <select className="input" name="level" defaultValue={f.level}><option value="">Any level</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select></label>
         <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Came from
           <select className="input" name="source" defaultValue={f.source}><option value="">Anywhere</option>{Object.entries(HK_SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Follow-up
+          <select className="input" name="follow" defaultValue={f.follow}><option value="">Everyone</option><option value="new">Not contacted yet</option><option value="contacted">Contacted, not in group</option><option value="nogroup">Not in group yet</option><option value="group">Added to group</option></select></label>
         <label className="stack" style={{ '--gap': '4px', fontSize: 13 } as React.CSSProperties}>Portal login
           <select className="input" name="portal" defaultValue={f.portal}><option value="">Everyone</option><option value="yes">Has logged in</option><option value="no">Not logged in yet</option></select></label>
         <button className="btn chip md">Apply</button>
@@ -106,6 +109,7 @@ async function Registrations({ f, colleges, qs }: { f: ReturnType<typeof readHkF
             <div className="stack" style={{ '--gap': '2px', fontSize: 12 } as React.CSSProperties}>
               {rounds.length === 0 ? <span className="muted">No mocks picked yet</span> : rounds.map(([k]) => <span key={k}>{label[k].replace(/^Level \d · /, '')}: <b>{scoreText(r[k]) || '—'}</b></span>)}
             </div>
+            <FollowUp id={r.id} phone={r.phone} name={r.name} contacted={!!r.contacted_at} group={!!r.group_at} notes={r.notes ?? ''} />
           </div>
         ))}
       </div>

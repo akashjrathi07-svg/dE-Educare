@@ -3,7 +3,7 @@ import { sql } from '@/lib/server/db';
 import { personSql } from '@/lib/server/sheet';
 import { HK_ROUNDS, HK_SOURCES, hkSettings } from '@/lib/server/hackathon';
 
-export type HkFilters = { college: string; level: string; source: string; q: string; portal: string };
+export type HkFilters = { college: string; level: string; source: string; q: string; portal: string; follow: string };
 
 export function readHkFilters(sp: Record<string, string | undefined>): HkFilters {
   return {
@@ -12,6 +12,7 @@ export function readHkFilters(sp: Record<string, string | undefined>): HkFilters
     source: (sp.source ?? '') in HK_SOURCES ? sp.source! : '',
     q: (sp.q ?? '').trim().slice(0, 80),
     portal: sp.portal === 'yes' || sp.portal === 'no' ? sp.portal : '',
+    follow: ['new', 'contacted', 'nogroup', 'group'].includes(sp.follow ?? '') ? sp.follow! : '',
   };
 }
 
@@ -30,6 +31,7 @@ export async function hkRows(f: HkFilters, limit: number) {
       ${f.college === 'others' ? sql`and r.college_code is null` : f.college ? sql`and r.college_code = ${f.college}` : sql``}
       ${f.level ? sql`and r.level_joined = ${Number(f.level)}` : sql``}
       ${f.source ? sql`and r.source = ${f.source}` : sql``}
+      ${f.follow === 'new' ? sql`and r.contacted_at is null` : f.follow === 'contacted' ? sql`and r.contacted_at is not null and r.group_at is null` : f.follow === 'nogroup' ? sql`and r.group_at is null` : f.follow === 'group' ? sql`and r.group_at is not null` : sql``}
       ${f.portal === 'yes' ? sql`and u.id is not null` : f.portal === 'no' ? sql`and u.id is null` : sql``}
       ${f.q ? sql`and (r.name ilike ${'%' + f.q + '%'} or r.college_name ilike ${'%' + f.q + '%'} ${digits.length >= 4 ? sql`or r.phone like ${'%' + digits + '%'}` : sql``})` : sql``}
     order by r.created_at desc limit ${limit}`;

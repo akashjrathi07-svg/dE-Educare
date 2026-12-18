@@ -11,6 +11,7 @@ $key  = de_page_key();
 $days = de_days_to_exam();
 
 $util = array(
+	array( '🏆 Free CET Hackathon', de_hk_url() ),
 	array( 'Daily free test', de_daily_url( 'cat' ) ),
 	array( 'Percentile predictor', de_page_url( 'free-resources' ) . '#predictor' ),
 	array( 'Free questions', de_page_url( 'free-resources' ) ),
@@ -21,6 +22,7 @@ if ( de_setting( 'whatsapp_group' ) ) {
 $util[] = array( de_setting( 'phone' ), 'tel:' . preg_replace( '/[^\d+]/', '', de_setting( 'phone' ) ) );
 
 $nav = array(
+	array( 'CET Hackathon', de_hk_url(), de_hk_is_page(), 'FREE' ),
 	array( 'CAT', de_page_url( 'cat' ), 'cat' === $key ),
 	array( 'MBA-CET', de_page_url( 'mba-cet' ), 'cet' === $key ),
 	array( 'OMETs', de_page_url( 'omet' ), 'omet' === $key ),
@@ -40,6 +42,7 @@ $mega = array(
 		array( 'UP', 'UPSC', 'Prelims and Mains', add_query_arg( 'exam', 'UPSC', de_page_url( 'contact' ) ), 'soon' ),
 	),
 	'FREE'             => array(
+		array( 'HK', 'MBA-CET Hackathon 2027', '4 free CET mocks, prizes', de_hk_url(), 'free' ),
 		array( '5Q', 'Daily free test', 'New every morning', de_daily_url( 'cat' ), 'free' ),
 		array( 'FQ', 'Free questions', 'With worked solutions', de_page_url( 'free-resources' ), 'free' ),
 		array( '%', 'Percentile predictor', 'Score to percentile', de_page_url( 'free-resources' ) . '#predictor', 'free' ),
@@ -53,10 +56,14 @@ $mega = array(
 				<a href="<?php echo esc_url( $u[1] ); ?>"><?php de_e( $u[0] ); ?></a>
 			<?php endforeach; ?>
 		</nav>
+		<?php if ( $days > 0 ) : ?>
 		<div class="de-util__count">
 			<span class="de-util__muted">CAT <?php echo esc_html( substr( de_setting( 'cat_date' ), 0, 4 ) ); ?> in</span>
 			<span class="de-util__days"><span class="de-util__num" data-countdown><?php echo (int) $days; ?></span><span class="de-util__muted">days</span></span>
 		</div>
+		<?php else : ?>
+		<a class="de-util__hk" href="<?php echo esc_url( de_hk_url() ); ?>"><span class="de-util__muted">MBA-CET Hackathon 2027 ·</span> <b>Register free →</b></a>
+		<?php endif; ?>
 	</div>
 </div>
 
@@ -67,7 +74,7 @@ $mega = array(
 		<nav class="de-nav" aria-label="<?php esc_attr_e( 'Main', 'deeducare' ); ?>">
 			<button type="button" class="de-nav__link" aria-expanded="false" aria-controls="de-mega" data-mega-toggle>Exams <span aria-hidden="true">▾</span></button>
 			<?php foreach ( $nav as $n ) : ?>
-				<a class="de-nav__link<?php echo $n[2] ? ' is-active' : ''; ?>" href="<?php echo esc_url( $n[1] ); ?>"<?php echo $n[2] ? ' aria-current="page"' : ''; ?>><?php de_e( $n[0] ); ?></a>
+				<a class="de-nav__link<?php echo $n[2] ? ' is-active' : ''; ?>" href="<?php echo esc_url( $n[1] ); ?>"<?php echo $n[2] ? ' aria-current="page"' : ''; ?>><?php de_e( $n[0] ); ?><?php if ( ! empty( $n[3] ) ) : ?> <span class="de-nav__badge"><?php de_e( $n[3] ); ?></span><?php endif; ?></a>
 			<?php endforeach; ?>
 		</nav>
 

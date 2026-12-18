@@ -19,6 +19,7 @@ foreach ( $colleges as $c ) {
 	}
 }
 $img = de_asset_img( 'hackathon/' );
+$hk_error = isset( $_GET['hk_error'] ) ? sanitize_text_field( wp_unslash( $_GET['hk_error'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 $wa  = 'https://wa.me/918830165057?text=' . rawurlencode( 'Hi De Educare, I want to know more about the MBA-CET Hackathon 2027.' );
 
 $levels = array(
@@ -177,13 +178,18 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 				</ul>
 				<p class="de-hk-reg__help">Questions? Call or WhatsApp <a href="tel:+918830165057">8830165057</a> · <a href="tel:+918010908984">8010908984</a></p>
 			</div>
-			<form class="de-hk-form" data-hk-form data-url="<?php echo esc_url( rest_url( 'deeducare/v1/hackathon' ) ); ?>" data-login="<?php echo esc_url( de_login_url() ); ?>" data-share="<?php echo esc_url( de_hk_url() ); ?>" novalidate>
+			<form class="de-hk-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-hk-form data-url="<?php echo esc_url( rest_url( 'deeducare/v1/hackathon' ) ); ?>" data-login="<?php echo esc_url( de_login_url() ); ?>" data-share="<?php echo esc_url( de_hk_url() ); ?>" novalidate>
 				<div data-hk-fields>
+					<input type="hidden" name="action" value="de_hk_register">
+					<input type="hidden" name="hk_college_code" value="<?php echo esc_attr( $from_qr ? $from_qr['code'] : '' ); ?>" data-hk-code>
+					<input type="hidden" name="hk_src" value="" data-hk-src>
+					<input type="hidden" name="hk_ref" value="" data-hk-ref>
+					<?php if ( $hk_error ) : ?><p class="de-alert de-alert--err" role="alert"><?php echo esc_html( $hk_error ); ?></p><?php endif; ?>
 					<label class="de-hp" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 					<div class="de-enq__grid">
-						<label class="de-field">Full name<input name="name" required autocomplete="name" maxlength="80"></label>
-						<label class="de-field">Mobile (WhatsApp)<input name="phone" type="tel" required inputmode="numeric" autocomplete="tel-national" maxlength="17" placeholder="10-digit mobile"></label>
-						<label class="de-field de-field--span">Email<input name="email" type="email" required autocomplete="email" maxlength="120"></label>
+						<label class="de-field">Full name<input name="hk_name" required autocomplete="name" maxlength="80"></label>
+						<label class="de-field">Mobile (WhatsApp)<input name="hk_phone" type="tel" required inputmode="numeric" autocomplete="tel-national" maxlength="17" placeholder="10-digit mobile"></label>
+						<label class="de-field de-field--span">Email<input name="hk_email" type="email" required autocomplete="email" maxlength="120"></label>
 
 						<div class="de-field de-field--span de-hk-college" data-hk-college data-colleges="<?php echo esc_attr( wp_json_encode( $colleges ) ); ?>" data-code="<?php echo esc_attr( $from_qr ? $from_qr['code'] : '' ); ?>">
 							<span id="de-hk-college-l">College</span>
@@ -192,35 +198,35 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 								<button type="button" class="de-hk-link" data-hk-change>Not your college?</button>
 							</div>
 							<div class="de-hk-combo" data-hk-combo>
-								<input type="text" role="combobox" aria-labelledby="de-hk-college-l" aria-expanded="false" aria-controls="de-hk-list" aria-autocomplete="list" autocomplete="off" placeholder="<?php echo $colleges ? esc_attr__( 'Search your college', 'deeducare' ) : esc_attr__( 'Type your college name', 'deeducare' ); ?>" data-hk-search maxlength="160">
+								<input type="text" role="combobox" aria-labelledby="de-hk-college-l" aria-expanded="false" aria-controls="de-hk-list" aria-autocomplete="list" autocomplete="off" placeholder="<?php echo $colleges ? esc_attr__( 'Search your college', 'deeducare' ) : esc_attr__( 'Type your college name', 'deeducare' ); ?>" data-hk-search name="hk_college_text" maxlength="160">
 								<ul class="de-hk-list" id="de-hk-list" role="listbox" hidden data-hk-list></ul>
 							</div>
-							<label class="de-field" data-hk-other hidden>Your college name<input name="college_other" maxlength="160" placeholder="College name and city"></label>
+							<label class="de-field" data-hk-other hidden>Your college name<input name="hk_college_other" maxlength="160" placeholder="College name and city"></label>
 						</div>
 
 						<label class="de-field">Degree
-							<select name="degree" required>
+							<select name="hk_degree" required>
 								<option value="">Choose</option>
 								<?php foreach ( array( 'BCom', 'BMS', 'BBA', 'BAF', 'BBI', 'BSc', 'BA', 'BE / BTech', 'Other' ) as $d ) : ?><option><?php echo esc_html( $d ); ?></option><?php endforeach; ?>
 							</select>
 						</label>
 						<label class="de-field">Year
-							<select name="year" required>
+							<select name="hk_year" required>
 								<option value="">Choose</option>
 								<option>Final year (TY)</option><option>Second year</option><option>Passed out</option>
 							</select>
 						</label>
 						<fieldset class="de-field de-hk-fs">
 							<legend>Appearing for MAH-MBA-CET 2027?</legend>
-							<div class="de-hk-opts"><label><input type="radio" name="cet27" value="Yes" required checked> Yes</label><label><input type="radio" name="cet27" value="Not sure"> Not sure</label></div>
+							<div class="de-hk-opts"><label><input type="radio" name="hk_cet27" value="Yes" required checked> Yes</label><label><input type="radio" name="hk_cet27" value="Not sure"> Not sure</label></div>
 						</fieldset>
 						<fieldset class="de-field de-hk-fs">
 							<legend>Other exams planned <span class="de-opt">(optional)</span></legend>
 							<div class="de-hk-opts">
-								<?php foreach ( array( 'CAT', 'CMAT', 'SNAP', 'NMAT', 'XAT' ) as $x ) : ?><label><input type="checkbox" name="other_exams" value="<?php echo esc_attr( $x ); ?>"> <?php echo esc_html( $x ); ?></label><?php endforeach; ?>
+								<?php foreach ( array( 'CAT', 'CMAT', 'SNAP', 'NMAT', 'XAT' ) as $x ) : ?><label><input type="checkbox" name="hk_exams[]" value="<?php echo esc_attr( $x ); ?>"> <?php echo esc_html( $x ); ?></label><?php endforeach; ?>
 							</div>
 						</fieldset>
-						<label class="de-hk-consent de-field--span"><input type="checkbox" name="consent" required checked> I agree to receive my results and hackathon updates from De Educare on WhatsApp.</label>
+						<label class="de-hk-consent de-field--span"><input type="checkbox" name="hk_consent" required checked> I agree to receive my results and hackathon updates from De Educare on WhatsApp.</label>
 					</div>
 					<p class="de-alert de-alert--err" role="alert" hidden data-hk-err></p>
 					<button class="de-btn de-btn--primary de-btn--lg de-btn--block" type="submit" data-hk-submit>Register free</button>
@@ -230,9 +236,9 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 					<div class="de-hk-done__tick" aria-hidden="true">✓</div>
 					<h3 class="de-h3">You're registered!</h3>
 					<p data-hk-done-msg></p>
-					<p>Your mocks open on the DE Educare portal. Log in once now with <b>the same mobile number</b> so your account is ready on test day.</p>
+					<p data-hk-done-next>Taking you to your DE Educare portal…</p>
 					<div class="de-row">
-						<a class="de-btn de-btn--primary de-btn--lg" data-hk-login href="<?php echo esc_url( de_login_url() ); ?>">Log in to the portal</a>
+						<a class="de-btn de-btn--primary de-btn--lg" data-hk-login href="<?php echo esc_url( de_login_url() ); ?>">Go to my portal</a>
 						<a class="de-btn de-btn--lg de-btn--outline" data-hk-wa href="#" target="_blank" rel="noopener">Invite friends on WhatsApp</a>
 					</div>
 				</div>
@@ -258,114 +264,3 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 		</div>
 	</section>
 </div>
-<script>
-(function () {
-	var form = document.querySelector('[data-hk-form]');
-	if (!form) return;
-	var box = form.querySelector('[data-hk-college]');
-	var colleges = [];
-	try { colleges = JSON.parse(box.getAttribute('data-colleges') || '[]'); } catch (e) {}
-	var search = box.querySelector('[data-hk-search]'), list = box.querySelector('[data-hk-list]');
-	var combo = box.querySelector('[data-hk-combo]'), locked = box.querySelector('[data-hk-locked]'), other = box.querySelector('[data-hk-other]');
-	var params = new URLSearchParams(location.search);
-	var chosen = null, viaQr = false, active = -1;
-	var OTHER = { code: '', name: 'Others – my college is not listed' };
-
-	function norm(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-	function lock(c, qr) {
-		chosen = c; viaQr = !!qr;
-		locked.querySelector('[data-hk-locked-name]').textContent = c.name;
-		locked.querySelector('[data-hk-locked-code]').textContent = (c.city ? c.city + ' · ' : '') + c.code;
-		locked.hidden = false; combo.hidden = true; other.hidden = true; close();
-	}
-	function unlock() { chosen = null; viaQr = false; locked.hidden = true; combo.hidden = false; search.value = ''; search.focus(); }
-	function pickOther() {
-		chosen = OTHER; other.hidden = false; search.value = OTHER.name; close();
-		var i = other.querySelector('input'); if (search.dataset.typed && !i.value) i.value = search.dataset.typed; i.focus();
-	}
-	function close() { list.hidden = true; search.setAttribute('aria-expanded', 'false'); active = -1; }
-	function render() {
-		var q = norm(search.value), words = q.split(' ').filter(Boolean);
-		var hits = colleges.filter(function (c) { var t = norm(c.name + ' ' + (c.city || '') + ' ' + c.code); return words.every(function (w) { return t.indexOf(w) > -1; }); }).slice(0, 8);
-		list.innerHTML = '';
-		hits.concat([OTHER]).forEach(function (c, i) {
-			var li = document.createElement('li');
-			li.setAttribute('role', 'option'); li.id = 'de-hk-o' + i; li.dataset.i = i;
-			li.className = c === OTHER ? 'is-other' : '';
-			li.innerHTML = '<b></b>' + (c.city ? '<small></small>' : '');
-			li.querySelector('b').textContent = c.name; if (c.city) li.querySelector('small').textContent = c.city;
-			li.addEventListener('mousedown', function (e) { e.preventDefault(); c === OTHER ? pickOther() : lock(c, false); });
-			list.appendChild(li);
-		});
-		list._items = hits.concat([OTHER]);
-		list.hidden = false; search.setAttribute('aria-expanded', 'true');
-	}
-	if (!colleges.length) { // No partner colleges yet: a plain text box.
-		search.addEventListener('input', function () { chosen = OTHER; other.querySelector('input').value = search.value; });
-	} else {
-		search.addEventListener('focus', render);
-		search.addEventListener('input', function () { chosen = null; other.hidden = true; search.dataset.typed = search.value; render(); });
-		search.addEventListener('blur', function () { setTimeout(close, 120); });
-		search.addEventListener('keydown', function (e) {
-			var items = list._items || [];
-			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) render(); active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; }
-			else if (e.key === 'Enter' && !list.hidden && active > -1) { e.preventDefault(); var c = items[active]; c === OTHER ? pickOther() : lock(c, false); return; }
-			else if (e.key === 'Escape') { close(); return; } else return;
-			[].forEach.call(list.children, function (li, i) { li.classList.toggle('is-active', i === active); });
-			search.setAttribute('aria-activedescendant', active > -1 ? 'de-hk-o' + active : '');
-		});
-	}
-	box.querySelector('[data-hk-change]').addEventListener('click', unlock);
-	var code = box.getAttribute('data-code');
-	colleges.forEach(function (c) { if (c.code === code) lock(c, true); });
-
-	// Where the student came from: college QR, a referral link, a coaching class or an online ad.
-	function source() {
-		var src = (params.get('src') || '').toLowerCase();
-		if (['class', 'online', 'referral'].indexOf(src) > -1) return src;
-		if (params.get('ref')) return 'referral';
-		if (viaQr) return 'qr';
-		if (/cpc|paid|ads?|social/.test((params.get('utm_medium') || '').toLowerCase()) || params.get('gclid') || params.get('fbclid')) return 'online';
-		return 'website';
-	}
-
-	var err = form.querySelector('[data-hk-err]'), btn = form.querySelector('[data-hk-submit]');
-	function fail(m, el) { err.textContent = m; err.hidden = false; if (el) el.focus(); }
-	form.addEventListener('submit', function (e) {
-		e.preventDefault(); err.hidden = true;
-		var f = form.elements, phone = (f.phone.value || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
-		if (f.name.value.trim().length < 2) return fail('Please enter your full name.', f.name);
-		if (!/^[6-9]\d{9}$/.test(phone)) return fail('Please enter a valid 10-digit mobile number.', f.phone);
-		if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) return fail('Please enter a valid email address.', f.email);
-		var collegeName = chosen && chosen !== OTHER ? chosen.name : (f.college_other.value || '').trim();
-		if (!chosen && !colleges.length) collegeName = search.value.trim();
-		if (!collegeName || collegeName.length < 3) return fail('Please choose your college, or pick Others and type its name.', chosen === OTHER ? f.college_other : search);
-		if (!f.degree.value) return fail('Please choose your degree.', f.degree);
-		if (!f.year.value) return fail('Please choose your year.', f.year);
-		if (!f.consent.checked) return fail('Please tick the box to get your results and updates on WhatsApp.', f.consent);
-		var body = {
-			name: f.name.value.trim(), phone: phone, email: f.email.value.trim(),
-			college_code: chosen && chosen.code ? chosen.code : '', college_name: collegeName,
-			degree: f.degree.value, year: f.year.value, cet27: (form.querySelector('[name=cet27]:checked') || {}).value || 'Yes',
-			other_exams: [].map.call(form.querySelectorAll('[name=other_exams]:checked'), function (x) { return x.value; }),
-			consent: true, source: source(), ref: (params.get('ref') || '').slice(0, 80), website: f.website.value
-		};
-		btn.disabled = true; btn.textContent = 'Registering…';
-		fetch(form.getAttribute('data-url'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-			.then(function (r) { return r.json(); })
-			.then(function (r) {
-				if (!r || !r.ok) throw new Error((r && r.error) || 'Please try again.');
-				form.querySelector('[data-hk-fields]').hidden = true;
-				var done = form.querySelector('[data-hk-done]'); done.hidden = false;
-				done.querySelector('[data-hk-done-msg]').textContent = (r.again ? 'Your details are updated. ' : '') + 'See you at the hackathon, ' + body.name.split(' ')[0] + (r.college ? ' from ' + r.college : '') + '. We will send your round date and login reminders on WhatsApp.';
-				var share = form.getAttribute('data-share') + '?ref=' + encodeURIComponent(body.name.split(' ')[0] + ' ' + phone.slice(-4)) + (chosen && chosen.code ? '&college=' + chosen.code : '');
-				done.querySelector('[data-hk-wa]').href = 'https://wa.me/?text=' + encodeURIComponent('I just registered for the free De Educare MBA-CET Hackathon 2027: 4 full CET mocks, mentorship, a free test series and scholarships. Register here: ' + share);
-				done.focus();
-				if (window.fbq) fbq('track', 'CompleteRegistration', { content_name: 'MBA-CET Hackathon 2027' });
-				if (window.gtag) gtag('event', 'sign_up', { method: 'hackathon' });
-			})
-			.catch(function (x) { fail(x.message || 'Please try again.'); })
-			.then(function () { btn.disabled = false; btn.textContent = 'Register free'; });
-	});
-})();
-</script>

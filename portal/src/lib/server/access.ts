@@ -40,6 +40,12 @@ export async function testAccessMap(userId: string | null, testIds: string[]) {
     viaPlan.forEach(r => open.add(r.test_id));
     const unlocked = await sql`select test_id from test_unlocks where user_id = ${userId} and test_id = any(${testIds})`;
     unlocked.forEach(r => open.add(r.test_id));
+    // MBA-CET Hackathon mocks are free for registered students.
+    const hk = await sql`select s.value from app_settings s where s.key = 'hk_tests'
+      and exists (select 1 from hk_registrations r join users u on u.phone = r.phone where u.id = ${userId})`;
+    if (hk[0]) {
+      try { Object.values(JSON.parse(hk[0].value) as Record<string, string>).forEach(id => testIds.includes(id) && open.add(id)); } catch { /* bad setting */ }
+    }
   }
   const locked = testIds.filter(id => !open.has(id));
   if (locked.length) {

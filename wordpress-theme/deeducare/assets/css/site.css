@@ -1184,3 +1184,29 @@ body.admin-bar .de-secnav { top: 99px; }
 	.de-hk-sec { padding-top: 44px; }
 	.de-hk-band { margin-top: 44px; padding-bottom: 44px; }
 }
+
+/* Hackathon promotion: menu badge, quick-links CTA, band under the header, floating card */
+.de-nav__badge { display: inline-block; margin-left: 4px; background: var(--de-amber); color: var(--de-amber-ink); font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; vertical-align: 2px; }
+.de-util__hk { color: #fff; font-size: 13px; white-space: nowrap; }
+.de-util__hk b { color: var(--de-amber); }
+.de-hk-top { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: linear-gradient(90deg, #15296A, var(--de-blue) 50%, #15296A); color: #fff; font-size: 14px; text-align: center; }
+.de-hk-top:hover { color: #fff; }
+.de-hk-top:hover .de-hk-top__go { background: #fff; }
+.de-hk-top__tag { background: var(--de-amber); color: var(--de-amber-ink); font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 3px 8px; border-radius: 6px; }
+.de-hk-top__d { color: #C9D1EE; }
+.de-hk-top__go { background: var(--de-amber); color: var(--de-amber-ink); font-weight: 800; font-size: 13px; padding: 6px 12px; border-radius: 8px; white-space: nowrap; transition: background .2s; }
+.de-hk-float { position: fixed; left: 24px; bottom: 96px; z-index: 45; width: 300px; animation: de-hk-in .35s var(--de-ease); }
+@keyframes de-hk-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.de-hk-float__a { display: flex; align-items: center; gap: 12px; padding: 12px 40px 12px 12px; border-radius: 16px; background: var(--hk-float-bg, #0E1230); color: #fff; box-shadow: 0 18px 40px -12px rgba(14, 18, 48, .55); border: 1px solid rgba(255, 196, 77, .45); }
+.de-hk-float__a:hover { color: #fff; }
+.de-hk-float__i { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--de-amber); display: grid; place-items: center; font-size: 20px; }
+.de-hk-float__t { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; }
+.de-hk-float__t span { font-size: 12px; color: #C9D1EE; }
+.de-hk-float__go { margin-left: auto; background: var(--de-amber); color: var(--de-amber-ink); font-weight: 800; font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+.de-hk-float__x { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+@media (max-width: 900px) {
+	.de-hk-top__d { display: none; }
+	.de-hk-top { font-size: 13px; padding: 8px 12px; gap: 8px; }
+	.de-hk-float { left: 12px; right: 12px; width: auto; bottom: 84px; }
+}
+@media (max-width: 720px) { .de-util__hk { flex: none; } .de-util__hk .de-util__muted { display: none; } }
