@@ -5,7 +5,7 @@ import { studentColumns } from '@/lib/server/admin';
 import { Head } from '../ui';
 import { StudentsClient } from './students-client';
 
-export default async function Students({ searchParams }: { searchParams: Promise<{ q?: string; exam?: string; batch?: string; open?: string; staff?: string; nobatch?: string; enrol?: string; free?: string }> }) {
+export default async function Students({ searchParams }: { searchParams: Promise<{ q?: string; exam?: string; batch?: string; open?: string; staff?: string; nobatch?: string; enrol?: string; free?: string; recent?: string }> }) {
   const me = await requireStaff('students');
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
@@ -21,14 +21,14 @@ export default async function Students({ searchParams }: { searchParams: Promise
           ${sp.free ? sql`and not exists (select 1 from entitlements e where e.user_id = u.id and (e.ends_at is null or e.ends_at > now()))` : sql``}
           ${q ? sql`and (u.name ilike ${'%' + q + '%'} or u.de_id ilike ${'%' + q + '%'} ${digits.length >= 4 ? sql`or u.phone like ${'%' + digits + '%'}` : sql``})` : sql``}
           ${sp.open && UUID.test(sp.open) ? sql`or u.id = ${sp.open}` : sql``}
-        order by u.created_at desc limit 200`,
+        order by ${sp.recent ? sql`u.last_active_at desc nulls last` : sql`u.created_at desc`} limit 200`,
     sql`select count(*)::int as total from users where role = 'student'`,
     sql`select code, name from exams order by sort`,
     sql`select id, name, course_id from batches order by name`,
     sql`select c.id, c.name, c.price_paise, c.status from courses c order by c.sort`,
   ]);
   const chip = (code: string | null, label: string) => {
-    const p = new URLSearchParams({ ...(q && { q }), ...(code && { exam: code }), ...(sp.batch && { batch: sp.batch }), ...(sp.free && { free: '1' }) });
+    const p = new URLSearchParams({ ...(q && { q }), ...(code && { exam: code }), ...(sp.batch && { batch: sp.batch }), ...(sp.free && { free: '1' }), ...(sp.recent && { recent: '1' }) });
     return <Link key={label} href={'/admin/students?' + p} className="chip" aria-pressed={(sp.exam ?? null) === code}>{label}</Link>;
   };
   return (
@@ -44,7 +44,8 @@ export default async function Students({ searchParams }: { searchParams: Promise
           <input className="input" name="q" defaultValue={q} placeholder="Search by name, phone or DE ID" aria-label="Search students" />
         </form>
         {!sp.staff && <div className="chips">{chip(null, 'All')}{exams.map(e => chip(e.code, e.name))}
-          <Link href={'/admin/students?' + new URLSearchParams({ ...(sp.exam && { exam: sp.exam }), ...(!sp.free && { free: '1' }) })} className="chip" aria-pressed={!!sp.free}>Free only</Link>
+          <Link href={'/admin/students?' + new URLSearchParams({ ...(sp.exam && { exam: sp.exam }), ...(sp.free && { free: '1' }), ...(!sp.recent && { recent: '1' }) })} className="chip" aria-pressed={!!sp.recent}>Recently active</Link>
+          <Link href={'/admin/students?' + new URLSearchParams({ ...(sp.exam && { exam: sp.exam }), ...(!sp.free && { free: '1' }), ...(sp.recent && { recent: '1' }) })} className="chip" aria-pressed={!!sp.free}>Free only</Link>
           <Link href={sp.nobatch ? '/admin/students' : '/admin/students?nobatch=1'} className="chip" aria-pressed={!!sp.nobatch}>Needs a batch</Link></div>}
       </div>
       {sp.free && <div className="alert info">Students with no paid plan right now: free tests only · <Link href="/admin/students">show everyone</Link></div>}
