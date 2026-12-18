@@ -42,6 +42,7 @@ function de_sections() {
 		'contact-form'    => 'Live · Call-back request form',
 		'free'            => 'Free resources page',
 		'contact'         => 'Contact page',
+		'hackathon'       => 'Live · MBA-CET Hackathon page (levels, prizes and registration form)',
 	);
 }
 

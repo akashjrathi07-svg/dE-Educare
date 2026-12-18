@@ -205,6 +205,7 @@ export const STAFF_AREAS = {
   app: ['admin'],
   mentees: ['admin', 'mentor'],
   notify: ['admin'],
+  hackathon: ['admin', 'support'],
 } as const satisfies Record<string, Role[]>;
 export type StaffArea = keyof typeof STAFF_AREAS;
 
