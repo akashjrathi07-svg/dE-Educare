@@ -1,5 +1,6 @@
 import 'server-only';
 import { sql } from '@/lib/server/db';
+import { personSql } from '@/lib/server/sheet';
 
 /** Segments of the Payments list. "unconf" is every checkout that was not confirmed, whether or not the student has the plan by now. */
 export const TABS = [['stuck', 'Needs a look'], ['unconf', 'Not confirmed'], ['paid', 'Paid'], ['all', 'All']] as const;
@@ -54,7 +55,7 @@ export function paymentRows(f: Filters, limit: number) {
   return sql`
     select o.id, o.created_at, o.paid_at, o.status, o.gateway, o.amount_paise, o.invoice_no, o.checked_at,
       coalesce(c.name, o.course_name, 'Deleted course') as plan, cp.code as coupon,
-      u.id as user_id, u.de_id, u.name, u.phone, u.email, u.city, u.target_exam, u.last_active_at,
+      u.id as user_id, u.de_id, u.name, u.phone, ${personSql()},
       (select p.raw from payments p where p.order_id = o.id order by p.verified_at limit 1) as raw,
       ${hasAccess} as has_access,
       (select count(*)::int from orders o2 where o2.user_id = o.user_id and o2.course_id is not distinct from o.course_id) as tries
