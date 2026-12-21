@@ -1,22 +1,42 @@
-import { sql, notInMocks, testOrder } from '@/lib/server/db';
+import { sql, testOrder } from '@/lib/server/db';
 import { corsHeaders } from '@/lib/server/cors';
+import { FREE_EXAMS, quickAllowed, uploadedFree } from '@/lib/server/free';
 
-/** Tests marked Free and live in Admin → Tests, for the website's free tests; `daily` lists the exams with a daily test. */
+/**
+ * Free tests for the website. `tests`: free mocks and sectionals plus the newest Free Tests the team uploaded
+ * (kind "free"); `daily`: exams with a "today's free test" link; `quick`: exams that still get Quick Practice.
+ */
 export async function GET(req: Request) {
-  const [rows, daily] = await Promise.all([sql`
-    select t.slug, t.name, t.type, t.duration_min, e.code as exam,
-      (select count(*)::int from test_questions q where q.test_id = t.id) as questions
-    from tests t join exams e on e.id = t.exam_id
-    where t.is_free and t.status = 'live' and t.type <> 'daily' and (t.live_from is null or t.live_from <= now())
-    order by e.sort, ${testOrder()}
-    limit 200`,
-    // Exams with a daily test: an uploaded one, or enough non-mock questions to build one.
-    sql`select e.code from exams e where e.status = 'live' and (
-      (select count(*) from questions q where q.exam_id = e.id and q.status = 'live' and q.set_id is null and ${notInMocks()}) >= 5
-      or exists (select 1 from tests t where t.exam_id = e.id and t.type = 'daily' and t.status = 'live' and t.slug !~ '-d-[0-9]{8}$' and (t.live_from is null or t.live_from <= now())))
-    order by e.sort`]);
-  const tests = rows.map(r => ({ slug: r.slug, name: r.name, type: r.type, exam: r.exam, minutes: r.duration_min, questions: r.questions }));
-  return Response.json({ tests, daily: daily.map(d => d.code) }, { headers: { ...corsHeaders(req), 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
+  const [rows, uploads, counts, quick] = await Promise.all([
+    sql`
+      select t.slug, t.name, t.type, t.duration_min, e.code as exam,
+        (select count(*)::int from test_questions q where q.test_id = t.id) as questions
+      from tests t join exams e on e.id = t.exam_id
+      where t.type <> 'daily' and ${uploadedFree()}
+      order by e.sort, ${testOrder()}
+      limit 200`,
+    // The 6 newest uploaded free tests per exam.
+    sql`
+      select * from (
+        select t.slug, t.name, t.type, t.duration_min, e.code as exam,
+          (select count(*)::int from test_questions q where q.test_id = t.id) as questions,
+          row_number() over (partition by e.code order by coalesce(t.live_from, t.created_at) desc, t.name desc) as n
+        from tests t join exams e on e.id = t.exam_id
+        where t.type = 'daily' and t.node_id = any(${FREE_EXAMS.map(f => f.free)}) and ${uploadedFree()}) x
+      where n <= 6`,
+    sql`select e.code, count(*)::int as n from tests t join exams e on e.id = t.exam_id
+        where t.type = 'daily' and t.node_id = any(${FREE_EXAMS.map(f => f.free)}) and ${uploadedFree()} group by e.code`,
+    Promise.all(FREE_EXAMS.map(async f => ((await quickAllowed(f.code)) ? f.code : null))),
+  ]);
+  const map = (r: Record<string, unknown>, kind: string) => ({ slug: r.slug, name: r.name, type: r.type, exam: r.exam, minutes: r.duration_min, questions: r.questions, kind });
+  const tests = [...uploads.map(r => map(r, 'free')), ...rows.map(r => map(r, 'test'))];
+  const total = Object.fromEntries(counts.map(c => [c.code, c.n]));
+  return Response.json({
+    tests,
+    daily: FREE_EXAMS.filter(f => total[f.code] || quick.includes(f.code)).map(f => f.code),
+    quick: quick.filter(Boolean),
+    total,
+  }, { headers: { ...corsHeaders(req), 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
 }
 
 export function OPTIONS(req: Request) {

@@ -501,9 +501,9 @@ function de_test_series() {
 /** Free daily tests (portal /daily/{exam}). */
 function de_free_daily() {
 	return array(
-		array( 'cat', 'CAT', 'VARC, DILR and Quant mix', 'icon-target.webp' ),
-		array( 'cet', 'MBA-CET', 'LR, AR, QA and VA at CET speed', 'icon-checklist.webp' ),
-		array( 'snap', 'SNAP', '60-question speed format', 'icon-interface.webp' ),
+		array( 'cet', 'MBA-CET', 'A new test every day · free till MBA-CET 2027', 'icon-checklist.webp' ),
+		array( 'snap', 'SNAP', '20-question tests · free till 31 Dec', 'icon-interface.webp' ),
+		array( 'cat', 'CAT', 'VARC, DILR and Quant · practise for CAT 2027', 'icon-target.webp' ),
 	);
 }
 

@@ -64,11 +64,10 @@ export function TestList({ rows, courses, nodes, appUrl, tab }: { rows: Row[]; c
       )}
 
       <div className="tbl-wrap">
-        <div className="tbl" style={{ '--minw': '1000px', '--cols': '28px minmax(0,1.6fr) 90px 40px 48px minmax(0,1.2fr) 52px 64px 66px 90px 140px' } as React.CSSProperties}>
+        <div className="tbl" style={{ '--minw': '820px', '--cols': '28px minmax(0,1.9fr) minmax(0,1.1fr) 84px 96px 140px' } as React.CSSProperties}>
           <div className="tr th">
             <input type="checkbox" aria-label="Select all" checked={all} onChange={() => setSel(all ? [] : rows.map(r => r.id))} />
-            <span>Test</span><span>Type</span><span>Q</span><span>Min</span><span>Courses</span><span title="Times students opened the test page">Views</span>
-            <span title="Students who started it">Students</span><span title="Submitted attempts">Attempts</span><span>Status</span><span />
+            <span>Test</span><span>Who can take it</span><span title="Students who started it · submitted attempts">Students</span><span>Status</span><span />
           </div>
           {rows.length === 0 && <div className="empty">No tests here yet.</div>}
           {rows.map(t => (
@@ -76,14 +75,14 @@ export function TestList({ rows, courses, nodes, appUrl, tab }: { rows: Row[]; c
               <input type="checkbox" aria-label={'Select ' + t.name} checked={sel.includes(t.id)} onChange={() => setSel(s => (s.includes(t.id) ? s.filter(x => x !== t.id) : [...s, t.id]))} />
               <div className="stack" style={{ '--gap': '2px' } as React.CSSProperties}>
                 <button type="button" className="t" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontWeight: 800 }} onClick={() => setEdit(t)}>{t.name}</button>
-                <span className="s mono">{t.exam} · Added {t.added} · {t.status === 'live' ? <Link href={`/test/${t.slug}`} target="_blank">{t.slug} ↗</Link> : t.slug}</span>
+                <span className="s">{t.exam} · {t.typeLabel} · {t.q} Q · {t.minutes} min · added {t.added}</span>
               </div>
-              <span className="s">{t.typeLabel}</span><span className="mono">{t.q}</span><span className="mono">{t.minutes}</span>
               <span className="s">{[t.free && 'Free', ...t.courseIds.map(name)].filter(Boolean).join(' · ') || <span style={{ color: 'var(--bad)' }}>Nobody can take it</span>}</span>
-              <span className="mono">{t.views.toLocaleString('en-IN')}</span>
-              <span className="mono">{t.started.toLocaleString('en-IN')}</span>
-              <span className="mono">{t.attempts.toLocaleString('en-IN')}</span>
-              <span title={t.status === 'scheduled' ? 'Goes live ' + new Date(t.liveFrom).toLocaleString('en-IN') : undefined}><Status s={STATUS[t.status] ?? t.status} /></span>
+              <span className="mono" title={`${t.started} started · ${t.attempts} submitted · ${t.views} page views`}>{t.started.toLocaleString('en-IN')}</span>
+              <span title={t.status === 'scheduled' ? 'Opens ' + new Date(t.liveFrom).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : undefined}>
+                <Status s={STATUS[t.status] ?? t.status} />
+                {t.status === 'scheduled' && <span className="s" style={{ display: 'block' }}>{new Date(t.liveFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}</span>}
+              </span>
               <div className="row" style={{ '--gap': '4px', flexWrap: 'nowrap' } as React.CSSProperties}>
                 <button type="button" className="btn ghost sm" onClick={() => setEdit(t)}>Edit</button>
                 <button type="button" className="btn ghost sm" title="Copy the student link" aria-label={'Copy link to ' + t.name} onClick={() => copy(t.slug)}>🔗</button>

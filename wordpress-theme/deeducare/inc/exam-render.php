@@ -400,12 +400,30 @@ function de_render_coaching( $exam ) {
 
 /** Today's daily test card for an exam (CAT, MBA-CET, SNAP…). */
 function de_daily_card( $code, $label ) {
+	$total = de_free_total( $code );
+	$note  = array( 'MBA-CET' => 'A new test every day · free till MBA-CET 2027', 'SNAP' => 'Free till 31 Dec', 'CAT' => 'Keep practising for CAT 2027' )[ $code ] ?? 'Free with a DE Educare ID';
 	?>
 	<div class="de-test de-test--daily">
-		<div class="de-test__top"><span class="de-test__tag de-test__tag--free">FREE · DAILY</span><span class="de-test__meta">5 Q · 10 min</span></div>
-		<span class="de-test__name"><?php de_e( 'Today’s ' . $label . ' test · ' . wp_date( 'j M' ) ); ?></span>
-		<span class="de-test__status">New every morning · keeps your streak</span>
-		<a class="de-test__btn de-test__btn--start" href="<?php echo esc_url( de_daily_url( strtolower( $code ) ) ); ?>">Start today’s test</a>
+		<div class="de-test__top"><span class="de-test__tag de-test__tag--free">FREE</span><span class="de-test__meta"><?php echo $total ? esc_html( $total . ' free tests' ) : '5 Q · 10 min'; ?></span></div>
+		<span class="de-test__name"><?php de_e( 'Your next free ' . $label . ' test' ); ?></span>
+		<span class="de-test__status"><?php de_e( $note ); ?></span>
+		<a class="de-test__btn de-test__btn--start" href="<?php echo esc_url( de_daily_url( strtolower( $code ) ) ); ?>">Start free test</a>
+	</div>
+	<?php
+}
+
+/** The 5-question tests the portal makes by itself, in their own folder. */
+function de_quick_card( $code, $label ) {
+	$node = array( 'CAT' => 'cat-quick', 'MBA-CET' => 'cet-quick', 'SNAP' => 'snap-quick' )[ $code ] ?? '';
+	if ( ! $node ) {
+		return;
+	}
+	?>
+	<div class="de-test">
+		<div class="de-test__top"><span class="de-test__tag de-test__tag--free">FREE</span><span class="de-test__meta">5 Q · 10 min</span></div>
+		<span class="de-test__name"><?php de_e( $label . ' Quick Practice' ); ?></span>
+		<span class="de-test__status">5 random questions, made fresh each day</span>
+		<a class="de-test__btn" href="<?php echo esc_url( de_portal( 'tests', array( 'node' => $node ) ) ); ?>">Open quick practice</a>
 	</div>
 	<?php
 }
@@ -423,6 +441,7 @@ function de_free_test_cards( $code, $label, $interest ) {
 		<?php foreach ( $free as $t ) : ?>
 			<?php de_test_card( $t['name'], $t['slug'], $t['questions'], $t['minutes'], true, null ); ?>
 		<?php endforeach; ?>
+		<?php if ( de_has_quick( $code ) ) { de_quick_card( $code, $label ); } ?>
 		<?php if ( ! $daily && ! $free ) : ?>
 			<div class="de-test">
 				<div class="de-test__top"><span class="de-test__tag de-test__tag--free">FREE</span><span class="de-test__meta">Coming soon</span></div>
@@ -448,7 +467,7 @@ function de_render_free_tests( $view, $exam, $with_ids, $head = true ) {
 		<div class="de-split de-split--end">
 			<div class="de-stack-6">
 				<span class="de-eyebrow de-eyebrow--muted">FREE TESTS</span>
-				<h2 class="de-h2"><?php de_e( 'Free ' . $c['label'] . ' mock test and daily test' ); ?></h2>
+				<h2 class="de-h2"><?php de_e( 'Free ' . $c['label'] . ' tests and mocks' ); ?></h2>
 				<p class="de-p15">Free with a DE Educare ID, no card needed. Every attempt gets the same AI analysis as paid tests.</p>
 			</div>
 			<a class="de-sync" href="<?php echo esc_url( de_page_url( 'free-resources' ) ); ?>">More free resources →</a>
@@ -461,7 +480,7 @@ function de_render_free_tests( $view, $exam, $with_ids, $head = true ) {
 
 /** Free resources page: one tab per exam (CAT, MBA-CET, SNAP), exams with nothing free yet left out. */
 function de_free_tests_tabs() {
-	$all   = array( 'cat' => array( 'CAT', 'cat-mocks' ), 'cet' => array( 'MBA-CET', 'cet-mocks' ), 'snap' => array( 'SNAP', 'snap-mocks' ) );
+	$all   = array( 'cet' => array( 'MBA-CET', 'cet-mocks' ), 'snap' => array( 'SNAP', 'snap-mocks' ), 'cat' => array( 'CAT', 'cat-mocks' ) );
 	$exams = array_filter( $all, function ( $e ) { return de_has_daily( $e[0] ) || de_free_tests( $e[0] ); } ) ?: array_slice( $all, 0, 1 );
 	?>
 	<div class="de-stack-14 de-anchor" id="free-tests" data-reveal>
@@ -483,7 +502,7 @@ function de_free_tests_tabs() {
 function de_free_links() {
 	return array(
 		array( 'PDF', 'Formula sheets and notes', 'Read in the portal · free sign-in', '#notes' ),
-		array( 'FREE', 'Free mocks and daily tests', 'Exam-style window · AI analysis', '#free-tests' ),
+		array( 'FREE', 'Free tests and mocks', 'Exam-style window · AI analysis', '#free-tests' ),
 		array( 'SNAP', 'SNAP mocks', 'Real SNAP pattern, marking and timing', de_page_url( 'omet' ) . '#snap' ),
 		array( 'AI', 'Ask Guru', '10 free coins a day', de_signup_url() ),
 	);

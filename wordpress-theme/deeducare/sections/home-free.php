@@ -20,13 +20,13 @@ $more = array(
 	<div class="de-free-home">
 		<div class="de-stack-16">
 			<span class="de-eyebrow de-eyebrow--blue">FREE, EVERY DAY</span>
-			<h2 class="de-h2 de-h2--md">A free daily test for CAT, MBA-CET and SNAP</h2>
-			<p class="de-p15">A new 15-minute test every morning with an instant scorecard and the same AI analysis as paid tests. Sign in free with your mobile number. No card needed.</p>
+			<h2 class="de-h2 de-h2--md">Free tests for MBA-CET, SNAP and CAT</h2>
+			<p class="de-p15">Free tests by our faculty, with an instant scorecard and the same AI analysis as paid tests. A new MBA-CET test every day. Sign in free with your mobile number. No card needed.</p>
 			<div class="de-daily3">
 				<?php foreach ( de_free_daily() as $d ) : ?>
 					<a class="de-daily3__card" href="<?php echo esc_url( de_daily_url( $d[0] ) ); ?>">
 						<?php de_icon_img( $d[3], '', 44 ); ?>
-						<span class="de-daily3__txt"><span class="de-daily3__t">Today’s <?php de_e( $d[1] ); ?> test</span><span class="de-daily3__d"><?php de_e( $d[2] ); ?></span></span>
+						<span class="de-daily3__txt"><span class="de-daily3__t">Free <?php de_e( $d[1] ); ?> test</span><span class="de-daily3__d"><?php de_e( $d[2] ); ?></span></span>
 						<span class="de-daily3__go" aria-hidden="true">→</span>
 					</a>
 				<?php endforeach; ?>

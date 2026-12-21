@@ -6,19 +6,28 @@ import { Head } from '../ui';
 import { Builder, UploadTests } from './tests-client';
 import { TestList } from './test-list';
 
-type SP = { new?: string; upload?: string; exam?: string; status?: string; q?: string; page?: string; course?: string };
+type SP = { new?: string; upload?: string; exam?: string; status?: string; q?: string; page?: string; course?: string; view?: string };
+
+/** What the list shows. Quick Practice (made by the portal) stays out of the way unless asked for. */
+const VIEWS = [['', 'Active'], ['free', 'Free tests'], ['quick', 'Quick practice (auto)'], ['pending', 'Drafts & scheduled'], ['archived', 'Archived']] as const;
 const PAGE = 50;
 
 export default async function Tests({ searchParams }: { searchParams: Promise<SP> }) {
   await requireStaff('tests');
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
-  const status = ['live', 'draft', 'archived', 'scheduled'].includes(sp.status ?? '') ? sp.status! : null;
-  const tab = sp.course === 'free' || sp.course === 'none' || /^[0-9a-f-]{36}$/i.test(sp.course ?? '') ? sp.course! : '';
-  const tabFilter = tab === 'free' ? sql`and t.is_free` : tab === 'none' ? sql`and not t.is_free and not exists (select 1 from course_tests ct where ct.test_id = t.id)`
-    : tab ? sql`and exists (select 1 from course_tests ct where ct.test_id = t.id and ct.course_id = ${tab})` : sql``;
-  const where = sql`where t.owner_id is null ${tabFilter} ${sp.exam ? sql`and e.code = ${sp.exam}` : sql``} ${sp.q ? sql`and t.name ilike ${'%' + sp.q + '%'}` : sql``}
-    ${status === 'scheduled' ? sql`and t.status = 'live' and t.live_from > now()` : status === 'live' ? sql`and t.status = 'live' and (t.live_from is null or t.live_from <= now())` : status ? sql`and t.status = ${status}` : sql``}`;
+  const view = VIEWS.some(v => v[0] === sp.view) ? sp.view! : '';
+  const course = /^[0-9a-f-]{36}$/i.test(sp.course ?? '') || sp.course === 'none' ? sp.course! : '';
+  const tab = view === 'free' ? 'free' : course;   // TestList uses it for the course actions
+  const auto = sql`coalesce(t.blueprint->>'auto', '') = 'true'`;
+  const viewFilter = view === 'quick' ? sql`and ${auto} and t.status <> 'archived'`
+    : view === 'free' ? sql`and t.is_free and not ${auto} and t.status <> 'archived'`
+    : view === 'pending' ? sql`and not ${auto} and (t.status = 'draft' or (t.status = 'live' and t.live_from > now()))`
+    : view === 'archived' ? sql`and t.status = 'archived'`
+    : sql`and not ${auto} and t.status <> 'archived'`;
+  const courseFilter = course === 'none' ? sql`and not t.is_free and not exists (select 1 from course_tests ct where ct.test_id = t.id)`
+    : course ? sql`and exists (select 1 from course_tests ct where ct.test_id = t.id and ct.course_id = ${course})` : sql``;
+  const where = sql`where t.owner_id is null ${viewFilter} ${courseFilter} ${sp.exam ? sql`and e.code = ${sp.exam}` : sql``} ${sp.q ? sql`and (t.name ilike ${'%' + sp.q + '%'} or t.slug ilike ${'%' + sp.q + '%'})` : sql``}`;
   const [exams, rows, [{ total }], pool, topicPool, courses, nodes] = await Promise.all([
     examRefs(),
     sql`select t.id, t.slug, t.name, t.type, t.position, t.duration_min, t.is_free, t.status, t.live_from, t.window_end, t.node_id, t.solutions_visibility, t.ranking, t.views, t.created_at, e.code as exam,
@@ -27,7 +36,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
           (select count(*)::int from attempts a where a.test_id = t.id and a.status = 'submitted') as attempts,
           coalesce((select array_agg(ct.course_id) from course_tests ct where ct.test_id = t.id), '{}') as course_ids
         from tests t join exams e on e.id = t.exam_id ${where}
-        order by ${tab && tab !== 'free' && tab !== 'none' ? testOrder() : sql`t.created_at desc, t.sort`}
+        order by ${course && course !== 'none' ? testOrder() : view === 'free' ? sql`e.sort, coalesce(t.live_from, t.created_at) desc, t.name desc` : sql`t.created_at desc, t.sort`}
         limit ${PAGE} offset ${(page - 1) * PAGE}`,
     sql`select count(*)::int as total from tests t join exams e on e.id = t.exam_id ${where}`,
     sql`select e.code as exam, s.code as sec, q.difficulty, count(*)::int as n from questions q join exams e on e.id = q.exam_id join sections s on s.id = q.section_id where q.status = 'live' group by 1, 2, 3`,
@@ -44,15 +53,27 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
   const poolMap: Record<string, number> = {};
   for (const p of pool) poolMap[`${p.exam}|${p.sec}|${p.difficulty}`] = p.n;
   for (const p of topicPool) poolMap[`${p.exam}|${p.sec}|t:${p.topic}`] = p.n;
-  const [{ free, loose }] = await sql`select count(*) filter (where is_free and status <> 'archived')::int as free,
-    count(*) filter (where not is_free and status <> 'archived' and not exists (select 1 from course_tests ct where ct.test_id = tests.id))::int as loose
-    from tests where owner_id is null`;
-  const cur = courses.find(c => c.id === tab);
-  const link = (p: Partial<SP>) => '/admin/tests?' + new URLSearchParams(Object.entries({ exam: sp.exam, status: sp.status, q: sp.q, course: tab, ...p }).filter(([, v]) => v) as [string, string][]);
+  const [counts, nextNames] = await Promise.all([
+    sql`select
+        count(*) filter (where status <> 'archived' and coalesce(blueprint->>'auto', '') <> 'true')::int as active,
+        count(*) filter (where is_free and status <> 'archived' and coalesce(blueprint->>'auto', '') <> 'true')::int as free,
+        count(*) filter (where coalesce(blueprint->>'auto', '') = 'true' and status <> 'archived')::int as quick,
+        count(*) filter (where coalesce(blueprint->>'auto', '') <> 'true' and (status = 'draft' or (status = 'live' and live_from > now())))::int as pending,
+        count(*) filter (where status = 'archived')::int as archived
+      from tests where owner_id is null`,
+    // The next name in the free-test pattern for each exam: "{EXAM} Free Test 30".
+    sql`select e.code, coalesce(max(substring(t.name from 'Free Test ([0-9]+)$')::int), 0) + 1 as next
+      from exams e left join tests t on t.exam_id = e.id and t.name ~ 'Free Test [0-9]+$'
+      where e.code in ('CAT', 'MBA-CET', 'SNAP') group by e.code order by e.code`,
+  ]);
+  const n = counts[0] as Record<string, number>;
+  const cur = courses.find(c => c.id === course);
+  const link = (p: Partial<SP>) => '/admin/tests?' + new URLSearchParams(Object.entries({ exam: sp.exam, q: sp.q, course, view, ...p }).filter(([, v]) => v) as [string, string][]);
+  const shown = exams.filter(e => ['CAT', 'MBA-CET', 'SNAP'].includes(e.code) || e.code === sp.exam);
 
   return (
     <>
-      <Head title="Tests" sub="Mocks, sectionals, topic tests, daily tests and previous papers">
+      <Head title="Tests" sub="Mocks, sectionals, topic tests and free tests. Click a test to edit it.">
         <Link className="btn ghost" href={link({ upload: '1' })}>Upload tests (Excel or Word)</Link>
         <Link className="btn" href={link({ new: '1' })}>New test</Link>
       </Head>
@@ -66,14 +87,31 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
           exams={exams.map(e => ({ code: e.code, name: e.name, plus: e.plus, rules: e.rules, marking: e.marking, totalMinutes: e.totalMinutes, sections: e.sections.map(s => ({ code: s.code, name: s.name, questions: s.questions ?? 10, minutes: s.minutes, topics: s.topics })) }))}
           courses={courses.map(c => ({ id: c.id, name: c.name, exam: c.exam }))} nodes={nodes.map(n => ({ id: n.id, path: n.path, exam: n.exam }))} />
       )}
-      <nav className="chips" aria-label="Courses" style={{ flexWrap: 'wrap' }}>
-        <Link className="chip" aria-pressed={!tab} href={link({ course: '', page: '' })}>All tests</Link>
-        {courses.map(c => (
-          <Link key={c.id} className="chip" aria-pressed={tab === c.id} href={link({ course: c.id, page: '' })}>{c.name} · {c.tests}</Link>
-        ))}
-        <Link className="chip" aria-pressed={tab === 'free'} href={link({ course: 'free', page: '' })}>Free tests · {free}</Link>
-        <Link className="chip" aria-pressed={tab === 'none'} href={link({ course: 'none', page: '' })}>Not in any course · {loose}</Link>
+      <nav className="seg" aria-label="Show">
+        {VIEWS.map(([id, l]) => <Link key={id} href={link({ view: id, page: '' })} aria-current={view === id}>{l} · {n[id || 'active']}</Link>)}
       </nav>
+      <form className="row" style={{ '--gap': '10px' } as React.CSSProperties}>
+        {view && <input type="hidden" name="view" value={view} />}
+        <div className="chips" role="group" aria-label="Exam">
+          <Link className="chip" aria-pressed={!sp.exam} href={link({ exam: '', page: '' })}>All exams</Link>
+          {shown.map(e => <Link key={e.code} className="chip" aria-pressed={sp.exam === e.code} href={link({ exam: e.code, page: '' })}>{e.name}</Link>)}
+        </div>
+        <select className="input" style={{ width: 'auto' }} name="course" defaultValue={course} aria-label="Course">
+          <option value="">Any course</option>{courses.map(c => <option key={c.id} value={c.id}>{c.name} · {c.tests}</option>)}
+          <option value="none">Not in any course (and not free)</option>
+        </select>
+        {sp.exam && <input type="hidden" name="exam" value={sp.exam} />}
+        <input className="input" style={{ flex: '1 1 200px', width: 'auto' }} name="q" defaultValue={sp.q} placeholder="Search by name or link ID" aria-label="Search tests" />
+        <button className="btn ghost">Search</button>
+      </form>
+      {view === 'free' && (
+        <div className="note">
+          <b>Naming free tests:</b> <span className="mono">{'{Exam} Free Test {number}'}</span>, numbered in the order they open. Next names:{' '}
+          {nextNames.map(x => <span key={x.code} className="mono" style={{ marginRight: 10 }}>{x.code} Free Test {String(x.next).padStart(2, '0')}</span>)}
+          · Put them in the exam's <b>Free Tests</b> folder and tick <b>Free</b>. Schedule each one to open on its day.
+        </div>
+      )}
+      {view === 'quick' && <div className="note">Made by the portal on days nobody uploaded a free test for an exam: 5 random questions, 10 minutes. It stops for an exam after its exam date. Nothing to do here.</div>}
       {cur && (
         <div className="card pad row" style={{ justifyContent: 'space-between', '--gap': '12px' } as React.CSSProperties}>
           <div className="stack" style={{ '--gap': '2px' } as React.CSSProperties}>
@@ -83,16 +121,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<SP
           <Link className="btn ghost sm" href="/admin/courses">Edit course</Link>
         </div>
       )}
-      <form className="row" style={{ '--gap': '10px' } as React.CSSProperties}>
-        {tab && <input type="hidden" name="course" value={tab} />}
-        <input className="input" style={{ flex: '1 1 220px', width: 'auto' }} name="q" defaultValue={sp.q} placeholder="Search tests" aria-label="Search tests" />
-        <select className="input" style={{ width: 'auto' }} name="exam" defaultValue={sp.exam ?? ''} aria-label="Exam"><option value="">All exams</option>{exams.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select>
-        <select className="input" style={{ width: 'auto' }} name="status" defaultValue={sp.status ?? ''} aria-label="Status">
-          <option value="">Any status</option><option value="live">Live</option><option value="scheduled">Scheduled</option><option value="draft">Draft</option><option value="archived">Archived</option>
-        </select>
-        <button className="btn ghost">Filter</button>
-      </form>
-      <div className="note">{total.toLocaleString('en-IN')} tests{cur ? ' in ' + cur.name : tab === 'free' ? ' open to everyone' : tab === 'none' ? ' that no course unlocks and are not free' : ''}</div>
+      <div className="note">{total.toLocaleString('en-IN')} tests</div>
       <TestList appUrl={(process.env.APP_URL ?? '').replace(/\/$/, '')} tab={tab}
         courses={courses.map(c => ({ id: c.id, name: c.name, exam: c.exam }))} nodes={nodes.map(n => ({ id: n.id, path: n.path, exam: n.exam }))}
         rows={rows.map(t => ({
