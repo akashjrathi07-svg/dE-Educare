@@ -19,7 +19,7 @@ $hx = array(
 	array( 'id' => 'omet', 'name' => 'OMETs', 'sub' => 'SNAP · NMAT · XAT · CMAT', 'status' => 'LIVE', 'img' => 'img_omet', 'coach' => 'cat-coaching-2027', 'plan' => 'om-single', 'tests' => '15 SNAP mocks · NMAT, XAT, CMAT coming soon', 'cta' => 'Explore OMETs', 'url' => de_page_url( 'omet' ) ),
 	array( 'id' => 'govt', 'name' => 'Govt exams', 'sub' => 'Bank PO · RBI · UPSC', 'status' => 'SOON', 'img' => 'img_govt', 'coach' => '', 'plan' => '', 'tests' => '', 'cta' => 'Get notified', 'url' => add_query_arg( 'exam', 'Bank PO', $contact ) ),
 );
-$trust = array( 'Free daily test, no card', 'AI analysis on every attempt', 'One login on web and app', 'Mumbai-based team' );
+$trust = array( 'Free tests, no card', 'AI analysis on every attempt', 'One login on web and app', 'Mumbai-based team' );
 
 /** Price with the struck-through MRP and the saving. */
 $price = function ( $p, $size = '' ) {

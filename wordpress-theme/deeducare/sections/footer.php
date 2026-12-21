@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 $cols = array(
 	'OFFERS'       => array( array( 'Get details and offers', '#enquire' ), array( 'Mocks for coaching institutes', '#enquire-institute' ), array( 'WhatsApp us', de_whatsapp_url() ) ),
 	'MBA ENTRANCE' => array( array( 'CAT Test Series', de_page_url( 'cat' ) ), array( '10 CAT Mocks', de_page_url( 'cat' ) . '#plans' ), array( 'MBA-CET', de_page_url( 'mba-cet' ) ), array( 'OMETs', de_page_url( 'omet' ) ) ),
-	'FREE'         => array( array( 'MBA-CET Hackathon 2027', de_hk_url() ), array( 'Daily free test', de_daily_url( 'cat' ) ), array( 'Free questions', de_page_url( 'free-resources' ) ), array( 'Percentile & college predictor', de_page_url( 'free-resources' ) . '#predictor' ), array( 'Previous papers', de_page_url( 'free-resources' ) . '#free-tests' ) ),
+	'FREE'         => array( array( 'MBA-CET Hackathon 2027', de_hk_url() ), array( 'Free MBA-CET test', de_daily_url( 'cet' ) ), array( 'Free questions', de_page_url( 'free-resources' ) ), array( 'Percentile & college predictor', de_page_url( 'free-resources' ) . '#predictor' ), array( 'Previous papers', de_page_url( 'free-resources' ) . '#free-tests' ) ),
 	'STUDENTS'     => array_values( array_filter( array( array( 'Sign in', de_login_url() ), array( 'Web portal', de_portal() ), de_setting( 'app_url' ) ? array( 'Mobile app', de_setting( 'app_url' ) ) : null, array( 'Contact us', de_page_url( 'contact' ) ) ) ) ),
 );
 

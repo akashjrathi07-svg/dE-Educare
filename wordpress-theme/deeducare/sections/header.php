@@ -12,7 +12,7 @@ $days = de_days_to_exam();
 
 $util = array(
 	array( '🏆 Free CET Hackathon', de_hk_url() ),
-	array( 'Daily free test', de_daily_url( 'cat' ) ),
+	array( 'Free MBA-CET test', de_daily_url( 'cet' ) ),
 	array( 'Percentile predictor', de_page_url( 'free-resources' ) . '#predictor' ),
 	array( 'Free questions', de_page_url( 'free-resources' ) ),
 );
@@ -43,7 +43,7 @@ $mega = array(
 	),
 	'FREE'             => array(
 		array( 'HK', 'MBA-CET Hackathon 2027', '4 free CET mocks, prizes', de_hk_url(), 'free' ),
-		array( '5Q', 'Daily free test', 'New every morning', de_daily_url( 'cat' ), 'free' ),
+		array( 'FT', 'Free MBA-CET test', 'A new one every day', de_daily_url( 'cet' ), 'free' ),
 		array( 'FQ', 'Free questions', 'With worked solutions', de_page_url( 'free-resources' ), 'free' ),
 		array( '%', 'Percentile predictor', 'Score to percentile', de_page_url( 'free-resources' ) . '#predictor', 'free' ),
 	),

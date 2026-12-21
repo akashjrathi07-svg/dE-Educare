@@ -1,4 +1,5 @@
 import 'server-only';
+import { nextFreeTest, quickAllowed, quickFolder } from './free';
 import { sql, notInMocks } from './db';
 import {
   syncTimer, isSectional, canVisitSection, closeSection, marksFor, scoreAttempt, percentileFromCurve, percentileFromScores,
@@ -287,17 +288,19 @@ export async function submitAttempt(attemptId: string, userId: string) {
  * 2. today's auto test, built once from questions that are in no mock, sectional or previous paper (CAT);
  * 3. the latest uploaded daily test, so the link always opens something.
  */
-export async function ensureDailyTest(examCode: string): Promise<string | null> {
+/**
+ * The test behind "today's free test" (/daily/cat): the newest free test the team uploaded that this student
+ * hasn't finished. Only when the team has uploaded none does the portal make a Quick Practice test
+ * (5 questions, 10 min), and never after the exam date.
+ */
+export async function ensureDailyTest(examCode: string, userId: string | null = null): Promise<string | null> {
   const [exam] = await sql`select e.id, e.code, e.name from exams e where e.code = ${examCode} and e.status = 'live'`;
   if (!exam) return null;
-  const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);   // India date
-  const uploaded = sql`t.exam_id = ${exam.id} and t.type = 'daily' and t.status = 'live' and t.slug !~ '-d-[0-9]{8}$'
-    and (t.live_from is null or t.live_from <= now()) and exists (select 1 from test_questions tq where tq.test_id = t.id)`;
-  const [today] = await sql`
-    select t.id from tests t where ${uploaded} and (coalesce(t.live_from, t.created_at) at time zone 'Asia/Kolkata')::date = ${day}::date
-    order by coalesce(t.live_from, t.created_at) desc limit 1`;
-  if (today) return today.id;
+  const uploaded = await nextFreeTest(examCode, userId);
+  if (uploaded) return uploaded.id;
+  if (!(await quickAllowed(examCode))) return null;
 
+  const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);   // India date
   const pfx = examCode === 'CAT' ? 'cat' : examCode === 'MBA-CET' ? 'cet' : 'om-' + examCode.toLowerCase();
   const slug = `${pfx}-d-${day.replace(/-/g, '')}`;
   const [have] = await sql`select id from tests where slug = ${slug} and status = 'live'`;
@@ -305,16 +308,13 @@ export async function ensureDailyTest(examCode: string): Promise<string | null> 
   const qs = await sql`
     select q.id, q.section_id from questions q where q.exam_id = ${exam.id} and q.status = 'live' and q.set_id is null and ${notInMocks()}
     order by md5(q.id::text || ${day}) limit 5`;
-  if (qs.length < 5) {
-    const [latest] = await sql`select t.id from tests t where ${uploaded} order by coalesce(t.live_from, t.created_at) desc limit 1`;
-    return latest?.id ?? null;
-  }
+  if (qs.length < 5) return null;
   const label = new Date(day + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const node = examCode === 'CAT' ? 'cat-daily' : examCode === 'MBA-CET' ? 'cet-daily' : examCode === 'SNAP' ? 'snap-daily' : examCode.toLowerCase();
+  const node = quickFolder(examCode) ?? examCode.toLowerCase();
   return sql.begin(async tx => {
     const [t] = await tx`
       insert into tests (slug, name, type, exam_id, node_id, duration_min, is_free, status, sort, blueprint)
-      values (${slug}, ${exam.name + ' Daily Test · ' + label}, 'daily', ${exam.id}, ${node}, 10, true, 'live', ${-Number(day.replace(/-/g, ''))}, ${tx.json({ auto: true } as never)})
+      values (${slug}, ${examCode + ' Quick Practice · ' + label}, 'daily', ${exam.id}, ${node}, 10, true, 'live', ${-Number(day.replace(/-/g, ''))}, ${tx.json({ auto: true } as never)})
       on conflict (slug) do nothing returning id`;
     if (!t) return (await tx`select id from tests where slug = ${slug}`)[0].id;
     const [ts] = await tx`insert into test_sections (test_id, section_id, name, sort) values (${t.id}, ${qs[0].section_id}, 'Mixed', 0) returning id`;

@@ -8,7 +8,7 @@ export const metadata = { title: 'Tests' };
 
 const markOf = (name: string) => name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
-const TYPE_HEAD: Record<string, string> = { full_mock: 'Full mocks', pyq: 'Previous year papers', sectional: 'Sectional tests', topic: 'Topic tests', daily: 'Daily tests', custom: 'Other tests' };
+const TYPE_HEAD: Record<string, string> = { full_mock: 'Full mocks', pyq: 'Previous year papers', sectional: 'Sectional tests', topic: 'Topic tests', daily: 'Free tests', custom: 'Other tests' };
 const liveTest = () => sql`t.status = 'live' and (t.live_from is null or t.live_from <= now())`;
 
 export default async function Tests({ searchParams }: { searchParams: Promise<{ node?: string; course?: string }> }) {

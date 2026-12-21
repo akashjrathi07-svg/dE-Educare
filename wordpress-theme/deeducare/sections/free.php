@@ -15,7 +15,7 @@ $notes = de_free_resources();
 <section class="de-wrap de-free" data-reveal>
 	<div class="de-grid de-grid--460 de-grid--end">
 		<h1 class="de-free__h">Free CAT mock tests, questions and tools.</h1>
-		<p class="de-lead">Free daily tests and mocks, practice questions with worked solutions, notes, and percentile and college predictors. Sign in free to save attempts to your dashboard.</p>
+		<p class="de-lead">Free tests and mocks, practice questions with worked solutions, notes, and percentile and college predictors. Sign in free to save attempts to your dashboard.</p>
 	</div>
 
 	<div class="de-free__grid">

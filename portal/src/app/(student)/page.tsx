@@ -8,6 +8,8 @@ import { PlannerTask } from '@/components/planner-task';
 import { COACHING } from '@/lib/features';
 import { showCet27 } from '@/lib/server/offers';
 import { Cet27Banner } from '@/components/cet27-offer';
+import { freeSummary } from '@/lib/server/free';
+import { FreeTestsCard } from '@/components/free-tests-card';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -41,7 +43,7 @@ export default async function Dashboard() {
       select a.id, t.name, a.score::float as score, a.max_score::float as max, a.percentile::float as pct from attempts a join tests t on t.id = a.test_id
       where a.user_id = ${u.id} and a.status = 'submitted' order by a.submitted_at desc limit 4`,
   ]);
-  const cet27 = await showCet27(u).catch(() => false);
+  const [cet27, free] = await Promise.all([showCet27(u).catch(() => false), freeSummary(u.id).catch(() => [])]);
   const days = exam?.exam_date ? Math.max(0, Math.ceil((new Date(exam.exam_date).getTime() - Date.now()) / 86400000)) : null;
   const paid = courses.length > 0;
 
@@ -49,7 +51,6 @@ export default async function Dashboard() {
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
   const examLabel = `${exam?.name ?? 'CAT'}${u.target_year ? ' ' + u.target_year : ''}`;
-  const soon = exam?.status === 'soon';
 
   const stats = [
     { k: 'Days to exam', v: days != null ? String(days) : '—', u: '', s: examLabel, cls: 'hero' },
@@ -81,18 +82,9 @@ export default async function Dashboard() {
         ))}
       </div>
 
+      <FreeTestsCard items={free} first={u.target_exam} />
+
       <div className="grid" style={{ '--min': '320px', '--gap': '16px' } as React.CSSProperties}>
-        <div className="hero stack" style={{ '--gap': '18px' } as React.CSSProperties}>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="eyebrow" style={{ color: 'var(--amber)', fontSize: 11 }}>Daily free test</span>
-            <span style={{ fontSize: 12, fontWeight: 800, padding: '5px 10px', borderRadius: 999, background: 'rgba(255,255,255,.14)' }}>+50 XP · keeps streak</span>
-          </div>
-          <div className="stack" style={{ '--gap': '6px' } as React.CSSProperties}>
-            <div style={{ font: '800 30px/1.1 var(--sans)', letterSpacing: '-.03em' }}>{soon ? `${exam?.name} is launching soon` : `Today’s ${exam?.name ?? 'CAT'} test`}</div>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,.75)' }}>{soon ? 'Practise CAT and MBA-CET meanwhile.' : `5 questions · 10 min · ${exam?.name ?? 'CAT'} pattern · new every morning`}</div>
-          </div>
-          {!soon && <Link href={`/daily/${exam?.code ?? 'CAT'}`} className="btn white" style={{ alignSelf: 'flex-start', padding: '12px 20px' }}>Start test</Link>}
-        </div>
         {!COACHING ? (
           <div className="card r22 pad stack" style={{ '--gap': '12px' } as React.CSSProperties}>
             <span className="eyebrow">Practice</span>
@@ -144,7 +136,7 @@ export default async function Dashboard() {
                 </div>
               </Link>
             )}
-            {!inProgress.length && !weak && <div className="list-row muted" style={{ fontSize: 14 }}>Nothing in progress. Start with today’s free test or a full mock.</div>}
+            {!inProgress.length && !weak && <div className="list-row muted" style={{ fontSize: 14 }}>Nothing in progress. Start with a free test above or a full mock.</div>}
           </div>
         </section>
         {!COACHING ? (

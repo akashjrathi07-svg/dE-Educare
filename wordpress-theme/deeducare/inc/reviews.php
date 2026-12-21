@@ -60,8 +60,10 @@ function de_portal_free_tests() {
 				$out[ $t['exam'] ][] = $t;
 			}
 		}
-		// Exams whose daily test can be made (they have live questions).
+		// Exams with a "today's free test" link, exams that still get Quick Practice, and free test counts.
 		$out['_daily'] = $data['daily'] ?? null;
+		$out['_quick'] = $data['quick'] ?? array();
+		$out['_total'] = $data['total'] ?? array();
 		return $out;
 	} );
 }
@@ -70,6 +72,16 @@ function de_portal_free_tests() {
 function de_free_tests( $code, $type = '' ) {
 	$all = de_portal_free_tests()[ $code ] ?? array();
 	return $type ? array_values( array_filter( $all, function ( $t ) use ( $type ) { return ( $t['type'] ?? '' ) === $type; } ) ) : $all;
+}
+
+/** Whether the portal still makes Quick Practice tests (5 questions) for this exam. */
+function de_has_quick( $code ) {
+	return in_array( $code, (array) ( de_portal_free_tests()['_quick'] ?? array() ), true );
+}
+
+/** How many free tests the team has uploaded for this exam. */
+function de_free_total( $code ) {
+	return (int) ( ( de_portal_free_tests()['_total'] ?? array() )[ $code ] ?? 0 );
 }
 
 /** Whether this exam has a daily test (until the portal says, CAT and SNAP do). */
