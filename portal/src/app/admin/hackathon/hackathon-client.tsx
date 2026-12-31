@@ -155,8 +155,8 @@ export function FollowUp({ id, phone, name, contacted, group, notes }: { id: str
   const [note, setNote] = useState(notes);
   const raw = (name || '').trim().split(/\s+/)[0] || '';
   const first = raw && !/^(aspirant|student|na|test)$/i.test(raw) ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'there';
-  // The poster page comes first: WhatsApp builds its preview card from the first link in the message.
-  const msg = `Hi ${first} \u{1F44B}\nYou're registered for the *MBA-CET Hackathon 2027* by De Educare \u{1F389}\nhttps://portal.deeducare.com/offers/hackathon-youre-in.html\n\n\u{1F4C5} First mock: Sunday 17 or Monday 18 January (tentative). We'll confirm the day and time on WhatsApp.\n\u{1F4DD} 150 questions, 120 minutes, on your phone or laptop\n\u{1F511} Log in at deeducare.com with the same mobile number, 10 minutes early\n\nJoin our MBA-CET group for updates \u{1F447}\nhttps://chat.whatsapp.com/HZX0w2NqOQbLfGHsi5RdNb\nOnce you've joined, reply *JOINED* here so we know you're in \u{2705}\n\nPractise today with a free daily test:\nhttps://portal.deeducare.com/daily/cet\n\nFriends preparing for CET? They can join free:\nhttps://deeducare.com/mba-cet-hackathon/\n\n- Team De Educare`;
+  // One link only, so WhatsApp shows its poster preview card. The group, daily test and registration links are buttons on that page.
+  const msg = `Hi ${first} \u{1F44B}\nYou're registered for the *MBA-CET Hackathon 2027* by De Educare \u{1F389}\n\n\u{1F4C5} First mock: Sunday 17 or Monday 18 January (tentative). We'll confirm the day and time on WhatsApp.\n\u{1F4DD} 150 questions, 120 minutes, on your phone or laptop\n\u{1F511} Log in on our website with the same mobile number, 10 minutes early\n\nOpen this link to join our MBA-CET group and take today's free test \u{1F447}\nhttps://portal.deeducare.com/offers/hackathon-youre-in.html\n\nOnce you've joined the group, reply *JOINED* here so we know you're in \u{2705}\n\n- Team De Educare`;
   return (
     <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
