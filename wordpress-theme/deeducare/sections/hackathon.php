@@ -26,7 +26,7 @@ $levels = array(
 	array(
 		'n'     => 1,
 		'name'  => 'College level',
-		'when'  => 'Before the 3rd week of January 2027 · date fixed with each college',
+		'when'  => 'Sunday 17 or Monday 18 January 2027 (tentative) · day and time confirmed on WhatsApp',
 		'mocks' => '1 full CET mock',
 		'items' => array( 'A college-level mock with a full analysis report', 'Every college round is the entry to the mega and all-India levels' ),
 		'prize' => 'College topper: free CET mentorship from De Educare',
@@ -156,7 +156,7 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 			<h2 class="de-h3">Key dates</h2>
 			<ol class="de-hk-time">
 				<li><b>Now – mid January 2027</b><span>Colleges sign up; each gets its own registration QR</span></li>
-				<li><b>Before 3rd week of January</b><span>Level 1: college-level mocks</span></li>
+				<li><b>17 or 18 January (tentative)</b><span>Level 1: college-level mocks</span></li>
 				<li><b>Before Attempt 1</b><span>Level 2: mega mock and workshops for the topper</span></li>
 				<li><b>28–30 January 2027 <em>(expected)</em></b><span>MAH-MBA-CET Attempt 1</span></li>
 				<li><b>Two Sundays after Attempt 1</b><span>Level 3: all-India mocks, then Attempt 2 support</span></li>

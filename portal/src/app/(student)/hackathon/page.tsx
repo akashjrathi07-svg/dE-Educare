@@ -7,7 +7,7 @@ import { JoinForm } from './join-form';
 export const metadata = { title: 'MBA-CET Hackathon' };
 
 const LEVELS = [
-  { n: 1, name: 'College level', when: 'Before the 3rd week of January 2027', prize: 'College topper: free CET mentorship' },
+  { n: 1, name: 'College level', when: 'Sunday 17 or Monday 18 January 2027 (tentative). Day and time confirmed on WhatsApp', prize: 'College topper: free CET mentorship' },
   { n: 2, name: 'Mega level', when: 'Before CET Attempt 1', prize: 'Top candidate: workshops for Attempt 1 · All: free test series & study material' },
   { n: 3, name: 'All-India level', when: 'Two Sundays after Attempt 1', prize: 'Top candidates: personalised workshops & lectures · All: free test series & material' },
 ];
