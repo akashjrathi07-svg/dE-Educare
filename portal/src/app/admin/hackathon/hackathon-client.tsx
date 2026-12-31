@@ -155,7 +155,8 @@ export function FollowUp({ id, phone, name, contacted, group, notes }: { id: str
   const [note, setNote] = useState(notes);
   const raw = (name || '').trim().split(/\s+/)[0] || '';
   const first = raw && !/^(aspirant|student|na|test)$/i.test(raw) ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'there';
-  const msg = `Hi ${first} \u{1F44B}\nYou're registered for the *MBA-CET Hackathon 2027* \u{1F389}\n\n\u{1F4C5} Starts 3rd week of January\n\u{1F4DD} 4 full CET mocks, prizes at every level\n\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\n\nhttps://portal.deeducare.com/offers/hackathon.html\n\n- Team De Educare`;
+  // The poster page comes first: WhatsApp builds its preview card from the first link in the message.
+  const msg = `Hi ${first} \u{1F44B}\nYou're registered for the *MBA-CET Hackathon 2027* by De Educare \u{1F389}\nhttps://portal.deeducare.com/offers/hackathon-registered.html\n\n\u{1F4C5} First mock: around Sunday, 17 January (tentative). We'll confirm the date and time on WhatsApp.\n\u{1F4DD} 150 questions, 120 minutes, on your phone or laptop\n\u{1F511} Log in at deeducare.com with the same mobile number, 10 minutes early\n\nJoin our MBA-CET group for updates \u{1F447}\nhttps://chat.whatsapp.com/HZX0w2NqOQbLfGHsi5RdNb\n\nPractise today with a free daily test:\nhttps://portal.deeducare.com/daily/cet\n\nFriends preparing for CET? They can join free:\nhttps://deeducare.com/mba-cet-hackathon/\n\n- Team De Educare`;
   return (
     <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
