@@ -154,11 +154,11 @@ export function FollowUp({ id, phone, name, contacted, group, notes }: { id: str
   const { busy, run } = useAction();
   const [note, setNote] = useState(notes);
   const first = name.split(' ')[0];
-  const msg = `Hi ${first} 👋 You're registered for the *MBA-CET Hackathon 2027* 🎉\n🗓️ Starts 3rd week of January\n📝 4 full CET mocks · prizes at every level\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\nhttps://portal.deeducare.com/offers/hackathon-youre-in.png\n– Team De Educare`;
+  const msg = `Hi ${first} \u{1F44B} You're registered for the *MBA-CET Hackathon 2027* \u{1F389}\n\n\u{1F4C5} Starts 3rd week of January\n\u{1F4DD} 4 full CET mocks, prizes at every level\n\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\n\nhttps://portal.deeducare.com/offers/hackathon.html\n\n- Team De Educare`;
   return (
     <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-        <a className="btn chip sm" style={{ background: '#1F9D55', color: '#fff' }} href={`https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"
+        <a className="btn chip sm" style={{ background: '#1F9D55', color: '#fff' }} href={`https://api.whatsapp.com/send?phone=${phone.replace(/\D/g, '')}&text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"
           onClick={() => { if (!contacted) run(() => setFollowUp(id, { contacted: true })); }}>WhatsApp</a>
         <button type="button" className="btn chip sm" aria-pressed={contacted} disabled={busy} onClick={() => run(() => setFollowUp(id, { contacted: !contacted }))}>{contacted ? '✓ Contacted' : 'Contacted?'}</button>
         <button type="button" className="btn chip sm" aria-pressed={group} disabled={busy} onClick={() => run(() => setFollowUp(id, { group: !group }))}>{group ? '✓ In group' : 'Added to group?'}</button>
