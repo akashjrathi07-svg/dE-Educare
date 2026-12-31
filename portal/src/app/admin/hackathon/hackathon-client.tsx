@@ -153,8 +153,9 @@ export function Settings({ level, tests, options }: { level: number; tests: Reco
 export function FollowUp({ id, phone, name, contacted, group, notes }: { id: string; phone: string; name: string; contacted: boolean; group: boolean; notes: string }) {
   const { busy, run } = useAction();
   const [note, setNote] = useState(notes);
-  const first = name.split(' ')[0];
-  const msg = `Hi ${first} \u{1F44B} You're registered for the *MBA-CET Hackathon 2027* \u{1F389}\n\n\u{1F4C5} Starts 3rd week of January\n\u{1F4DD} 4 full CET mocks, prizes at every level\n\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\n\nhttps://portal.deeducare.com/offers/hackathon.html\n\n- Team De Educare`;
+  const raw = (name || '').trim().split(/\s+/)[0] || '';
+  const first = raw && !/^(aspirant|student|na|test)$/i.test(raw) ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'there';
+  const msg = `Hi ${first} \u{1F44B}\nYou're registered for the *MBA-CET Hackathon 2027* \u{1F389}\n\n\u{1F4C5} Starts 3rd week of January\n\u{1F4DD} 4 full CET mocks, prizes at every level\n\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\n\nhttps://portal.deeducare.com/offers/hackathon.html\n\n- Team De Educare`;
   return (
     <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
