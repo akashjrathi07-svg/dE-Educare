@@ -154,7 +154,7 @@ export function FollowUp({ id, phone, name, contacted, group, notes }: { id: str
   const { busy, run } = useAction();
   const [note, setNote] = useState(notes);
   const first = name.split(' ')[0];
-  const msg = `Hi ${first}, this is De Educare. Thanks for registering for the MBA-CET Hackathon 2027! Join our hackathon group for round dates, reminders and results:`;
+  const msg = `Hi ${first} 👋 You're registered for the *MBA-CET Hackathon 2027* 🎉\n🗓️ Starts 3rd week of January\n📝 4 full CET mocks · prizes at every level\nReply *JOIN* and we'll add you to the hackathon WhatsApp group for dates and updates.\n– Team De Educare`;
   return (
     <div className="stack" style={{ '--gap': '6px', fontSize: 12 } as React.CSSProperties}>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
