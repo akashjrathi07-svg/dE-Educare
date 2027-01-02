@@ -25,11 +25,11 @@ $wa  = 'https://wa.me/918830165057?text=' . rawurlencode( 'Hi De Educare, I want
 $levels = array(
 	array(
 		'n'     => 1,
-		'name'  => 'College level',
-		'when'  => 'Sunday 17 or Monday 18 January 2027 (tentative) · day and time confirmed on WhatsApp',
+		'name'  => 'Open Mock + College Round',
+		'when'  => 'Sunday 17 January 2027 (tentative, subject to change) · time confirmed on WhatsApp',
 		'mocks' => '1 full CET mock',
-		'items' => array( 'A college-level mock with a full analysis report', 'Every college round is the entry to the mega and all-India levels' ),
-		'prize' => 'College topper: free CET mentorship from De Educare',
+		'items' => array( 'Open to every aspirant, from any college, with a full analysis report', 'Your college batch can get its own round too; every Round 1 entry moves on to the mega and all-India levels' ),
+		'prize' => 'Round 1 and college toppers: free CET mentorship from De Educare',
 	),
 	array(
 		'n'     => 2,
@@ -50,7 +50,7 @@ $levels = array(
 );
 
 $perks = array(
-	array( 'mentor', 'Free CET mentorship', 'For the topper of every college round.' ),
+	array( 'mentor', 'Free CET mentorship', 'For the Round 1 and college-round toppers.' ),
 	array( 'spark', 'Score-boost workshops', 'For the mega-level topper, before Attempt 1.' ),
 	array( 'target', 'Personalised lectures', 'For all-India toppers, before Attempt 2.' ),
 	array( 'books', 'Free test series & material', 'The MBA-CET test series and study material for every Level 2 and 3 participant.' ),
@@ -100,7 +100,7 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 	<section class="de-wrap de-hk-sec de-anchor" id="levels">
 		<p class="de-eyebrow de-eyebrow--blue">HOW IT WORKS</p>
 		<h2 class="de-h2">Three levels. Four mocks. Everyone moves up.</h2>
-		<p class="de-hk-sub">Take your college round, then the mega mock before CET Attempt 1, then two all-India mocks before Attempt 2. Missed your college round? You can still join at Level 2 or 3.</p>
+		<p class="de-hk-sub">Take Round 1 (open mock or your college round), then the mega mock before CET Attempt 1, then two all-India mocks before Attempt 2. Missed Round 1? You can still join at Level 2 or 3.</p>
 		<ol class="de-hk-levels">
 			<?php foreach ( $levels as $l ) : ?>
 				<li class="de-hk-level de-hk-level--<?php echo (int) $l['n']; ?><?php echo $l['n'] === $level ? ' is-open' : ''; ?>">
@@ -156,7 +156,7 @@ $pattern = array( array( 'Logical Reasoning', 60 ), array( 'Quantitative Aptitud
 			<h2 class="de-h3">Key dates</h2>
 			<ol class="de-hk-time">
 				<li><b>Now – mid January 2027</b><span>Colleges sign up; each gets its own registration QR</span></li>
-				<li><b>17 or 18 January (tentative)</b><span>Level 1: college-level mocks</span></li>
+				<li><b>Sunday 17 January <em>(tentative, subject to change)</em></b><span>Level 1: open mock + college rounds</span></li>
 				<li><b>Before Attempt 1</b><span>Level 2: mega mock and workshops for the topper</span></li>
 				<li><b>28–30 January 2027 <em>(expected)</em></b><span>MAH-MBA-CET Attempt 1</span></li>
 				<li><b>Two Sundays after Attempt 1</b><span>Level 3: all-India mocks, then Attempt 2 support</span></li>

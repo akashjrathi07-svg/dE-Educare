@@ -199,7 +199,7 @@ function de_hk_faqs() {
 		array( 'Is the hackathon really free?', 'Yes. There is no fee for students or colleges at any level. You only need a free DE Educare login with your mobile number to take the mocks.' ),
 		array( 'Who can take part?', 'Graduation students (final year or passed out) preparing for MAH-MBA-CET 2027. Your college does not need to be a partner college: pick Others and type its name.' ),
 		array( 'What is the mock pattern?', 'Every hackathon test is a full MAH-MBA-CET pattern mock: 150 questions in 120 minutes, with Logical Reasoning 60, Quantitative Aptitude 40, Verbal Ability and Reading Comprehension 40, and Abstract Reasoning 10.' ),
-		array( 'Can I join after the college round?', 'Yes. Students who register later can join from the mega mock (Level 2) or the all-India mocks (Level 3). Everyone who registers moves on to the next level.' ),
+		array( 'Can I join after Round 1?', 'Yes. Students who register later can join from the mega mock (Level 2) or the all-India mocks (Level 3). Everyone who registers moves on to the next level.' ),
 		array( 'Where do I take the mocks?', 'Online on deeducare.com, on a laptop or phone. Log in 10 minutes early with your registered mobile number. No lab or travel is needed.' ),
 		array( 'How does the scholarship work?', 'De Educare covers the MBA education cost for a limited number of students who convert a top-3 college through MBA-CET. Terms apply and will be shared with eligible students.' ),
 		array( 'When are the CET attempts?', 'MAH-MBA-CET 2027 Attempt 1 is expected around 28–30 January 2027. The dates will be updated once the State CET Cell announces the schedule.' ),
